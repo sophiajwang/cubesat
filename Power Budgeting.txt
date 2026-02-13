@@ -1,0 +1,311 @@
+﻿PhoneSat 3.0
+Battery-Only Power Budget
+Back-of-Envelope Calculation  |  6× LG MJ1 18650, No Solar, LoRa/TinyGS Downlink
+________________
+
+
+1. Battery Pack Configuration
+Cell selection: LG MJ1 18650 (3500 mAh nominal).  Measured test data from lygte-info.dk confirms 11.9 Wh per cell at low discharge rates (0.2A, 25°C). The MJ1 datasheet specifies discharge down to −20°C, which is the key enabler for a battery-only architecture without heaters. Note: the lygte-info tests were conducted at 25°C only; cold-temperature capacity retention is estimated from NMC Li-ion literature, not MJ1-specific test data.
+E_cell = 11.9 Wh  (measured at 0.2A, 25°C)
+
+
+Pack topology: 2S3P (2 series, 3 parallel = 6 cells total).  Two cells in series gives a nominal bus voltage of 7.27V, high enough to efficiently regulate down to 5V (for the phone’s USB input) and 3.3V (for the MCU and LoRa radio). Three cells in parallel gives 10,500 mAh capacity and keeps per-cell current very low. At our peak system draw (~500 mA total), each cell sees only ~165 mA — well below the 0.2A test point, so we get essentially full rated capacity at room temperature.
+V_pack = 2 × 3.635 V = 7.27 V nominal
+C_pack = 3 × 3,500 mAh = 10,500 mAh
+E_pack = 6 × 11.9 Wh = 71.4 Wh
+2. Cold Temperature Derating
+Operating temperature: −10°C (conservative estimate for insulated pack in LEO).  A 1U CubeSat with MLI or aerogel insulation around the battery pack, combined with waste heat from the phone during active periods, should keep batteries above −10°C even during eclipse. The 294g of cell mass provides significant thermal inertia: at ~1 J/g·K and ~0.5W heat loss through insulation, it would take over 3 hours to drop 20°C — far longer than a 35-minute eclipse. No heater is included; a firmware-based low-temperature cutoff at −15°C provides a safety net.
+Capacity retention at −10°C ≈ 75%  (typical NMC Li-ion literature, not MJ1-specific)
+E_derated = 71.4 Wh × 0.75 = 53.6 Wh
+3. Voltage Regulation Losses
+Switching regulator efficiency: 85% end-to-end from battery to load.  The voltage regulators step down from the 7.27V battery bus to 5V (for the Pixel 4a via USB) and 3.3V (for the ATmega328 MCU, SPI flash, and LoRa radio). Switching regulators in this voltage/current range typically achieve 85–90% efficiency; we use 85% as a conservative estimate, accounting for light-load efficiency drop during sleep modes.
+E_delivered = 53.6 Wh × 0.85 = 45.5 Wh available at loads
+
+
+4. SPI Flash Architecture
+This revision adds external SPI flash memory (e.g., W25Q32, 4 MB) to the MCU, enabling a key architectural change: the phone is only needed during image capture. All downlink operations are handled autonomously by the MCU, eliminating the phone idle state from the power budget.
+
+
+Data flow for each image cycle:
+1. MCU wakes phone from deep sleep via USB wake signal.
+2. Phone captures image, compresses to JPEG, runs fountain code encoder, generates packet queue.
+3. Phone streams pre-built 255-byte packets to MCU over USB serial.
+4. MCU writes packets sequentially to SPI flash.
+5. Phone returns to deep sleep. Total active time: ~2 minutes.
+6. MCU autonomously reads packets from flash and transmits via LoRa on a continuous duty cycle. No phone involvement.
+
+
+Watchdog strategy: [a]
+* The MCU’s built-in hardware watchdog timer (independent oscillator, 1–8 second timeout) protects against firmware hangs. 
+   * A latchup protection circuit (current-sense resistor + comparator) on the MCU’s power rail provides last-resort recovery from radiation-induced latchup events.
+* The MCU monitors phone responsiveness only during wake transitions — if the phone does not respond within 60 seconds of a wake signal, the MCU power-cycles it via a MOSFET on the 5V rail. 
+* During phone deep sleep, no watchdog monitoring is needed. 
+5. Subsystem Power Draws[b]
+Each subsystem’s power draw is estimated at the load (after regulation). The “at battery” column divides by 0.85 to account for regulator losses.
+
+
+Subsystem
+	At Load
+	At Battery
+	Notes
+	Pixel 4a — Active
+	3,000 mW
+	3,529 mW
+	Imaging, JPEG compression, fountain code encoding, packet streaming to MCU over USB serial.
+	Pixel 4a — Deep Sleep
+	80 mW
+	94 mW
+	CPU power-gated, DRAM self-refresh, USB suspended. Woken by MCU via USB wake signal. This is the dominant phone state.
+	Bridge MCU (ATmega328)
+	15 mW
+	18 mW
+	Always on. 3.3V, 8 MHz. Includes watchdog kicks, thermistor ADC reads, serial heartbeat. The 18 mW figure includes the duty-cycled auto-beacon LoRa TX overhead (~1.2 mW average at 0.3% duty cycle).
+	SPI Flash (W25Q32)
+	15 mW
+	18 mW
+	~4 mA active read at 3.3V during downlink; ~1 µA standby. Average depends on TX duty cycle. Estimated 15 mW during active downlink periods.
+	LoRa Radio — TX
+	400 mW
+	471 mW
+	COTS SX127x at +20 dBm, 437 MHz. Active during packet transmission (~200 ms per packet).
+	LoRa Radio — Sleep
+	≈0 mW
+	≈0 mW
+	Microamp quiescent. Radio is asleep except during TX bursts.
+	Heater
+	0 mW
+	0 mW
+	Not included. Passive thermal management with MLI insulation and firmware cutoff at −15°C.
+	
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Note: The phone idle state (~600 mW) from Revision 1 has been eliminated. The phone is either active (capturing) or in deep sleep. All downlink is handled by the MCU + SPI flash + LoRa radio without phone involvement.
+6. Operating Modes
+Sleep Mode: phone in deep sleep, MCU awake, LoRa radio asleep, SPI flash standby.  This is the baseline power draw between active events. The MCU runs its main loop (watchdog kicks, thermistor reads) and duty-cycles the LoRa radio for auto-beacon transmission (~50 bytes every 60 seconds, 0.3% duty cycle). The beacon’s average power contribution (~1.2 mW) is included in the MCU’s 18 mW figure.
+P_sleep = (80 + 15 + 0 + 0) mW at load = 95 mW
+P_sleep_batt = 95 / 0.85 = 112 mW at battery
+
+
+Imaging Mode: phone active, MCU awake, LoRa radio asleep, SPI flash write.  The phone wakes, captures an image, compresses to JPEG, runs the fountain code encoder, and streams the resulting packets to the MCU over USB serial. The MCU writes each packet to SPI flash. Duration: ~2 minutes. The LoRa radio remains asleep — there is no reason to have it active during capture.
+P_imaging = (3,000 + 15 + 15 + 0) mW at load = 3,030 mW
+P_imaging_batt = 3,030 / 0.85 = 3,565 mW at battery
+
+
+Downlink Mode: phone in deep sleep, MCU awake, LoRa radio duty-cycled TX, SPI flash read.  The MCU reads packets from SPI flash and transmits them over LoRa on a continuous duty cycle (one 200 ms TX burst every ~3 seconds, ~7% duty cycle). The phone is in deep sleep throughout. This mode runs autonomously 24/7 whenever the MCU has image data in flash to transmit.
+LoRa TX duty cycle = 200 ms / 3,000 ms = 6.7%
+P_lora_avg = 400 mW × 0.067 + 0 mW × 0.933 = 27 mW average
+P_downlink = (80 + 15 + 15 + 27) mW at load = 137 mW
+P_downlink_batt = 137 / 0.85 = 161 mW at battery
+
+
+Key change from Revision 1: The downlink mode power dropped from 1,197 mW to 161 mW at battery — an 87% reduction — because the phone no longer needs to be in idle mode during downlink. The MCU handles everything autonomously from SPI flash.
+
+
+7. Transmission Strategy
+The satellite has no onboard orbit determination, no GPS, and no uplink capability from TinyGS ground stations. It cannot know when it is within range of a ground station. The transmission strategy must account for this.
+
+
+Approach: continuous blind broadcast with fountain codes.  The MCU transmits fountain-coded packets at a steady duty cycle (~1 packet every 3 seconds) around the clock, regardless of whether a ground station is in range. Packets transmitted over oceans or unpopulated areas are wasted, but the energy cost per wasted packet is negligible (400 mW × 200 ms = 0.08 mWh). This eliminates the need for orbit prediction, scheduling, or uplink commands.
+
+
+Ground-side reconstruction: distributed, automatic, post-hoc.  TinyGS ground stations (~1,400 active globally) automatically tune to the satellite’s frequency when a pass is predicted (using published TLE orbital elements) and upload all received packets to a central MQTT backend. Each station captures a different random subset of fountain-coded packets. A ground-side reconstruction script collects all packets for a given image ID across all stations. Once the total unique packet count exceeds ~110% of the original image size, the image is fully reconstructable. No single station needs to receive the complete image.
+
+
+Redundancy design: 2–3× over-transmission.  The satellite transmits each image’s fountain-coded packets for a set number of orbits before moving on to the next image. The number of orbits is chosen so that the expected total received data (accounting for ~50% average packet loss and partial geographic coverage) comfortably exceeds the reconstruction threshold. For a 250 KB image needing ~275 KB of received data, transmitting over ~20 orbits produces ~1,876 KB of broadcast data; at 50% aggregate reception rate, ~938 KB is received — well above the threshold.
+8. Downlink Data Rate
+LoRa configuration: SF10, BW 250 kHz, CR 4/5 at 437 MHz.  SF = Spreading Factor (bits per symbol; higher = more robust, slower). BW = Bandwidth (frequency sweep range; wider = faster). CR = Code Rate (fraction of bits that are real data vs. error correction). This configuration matches common TinyGS satellites and provides a good balance of link margin and throughput for LEO-to-ground.
+R_raw = SF × (BW / 2^SF) × CR
+R_raw = 10 × (250,000 / 1,024) × (4/5) = 1,953 bps
+
+
+Protocol overhead: ~20% for preamble, sync word, packet headers, CRC, inter-packet gaps.  Each LoRa packet includes a preamble (8 symbols), sync word, header, and CRC. At 255-byte max payload, overhead is roughly 15–20%. We use 20% conservatively.
+R_effective = 1,953 × 0.80 = 1,563 bps ≈ 1.56 kbps
+
+
+Pass parameters: ~8 minutes usable above 10° elevation, ~500 km altitude.  The satellite’s radio footprint at 10° elevation has a radius of ~1,500 km. Multiple TinyGS stations may be within this footprint simultaneously, each independently receiving packets and uploading to the MQTT backend. A single pass over Europe may reach 20–50 stations concurrently.
+D_pass = 1,563 bps × 8 min × 60 s/min = 750,240 bits = 93.8 KB per pass per station
+D_pass_multi = 93.8 KB × (aggregate unique reception across N stations)
+9. Image Size vs. Resolution
+The Pixel 4a captures 12 MP images natively but downscales and JPEG-compresses on-board before fountain encoding. The phone also runs the fountain code encoder (e.g., LT codes or Raptor codes), generating a stream of independently useful encoded packets. Compression ratios assume moderate-detail Earth observation imagery.
+
+
+Resolution
+	Megapixels
+	JPEG Size
+	Packets (255B)
+	GSD at 500km
+	Passes Needed
+	720p (1280×720)
+	0.9 MP
+	~250 KB
+	~980
+	~500 m
+	3
+	1 MP (1152×864)
+	1.0 MP
+	~300 KB
+	~1,176
+	~560 m
+	4
+	2 MP (1600×1200)
+	2.0 MP
+	~550 KB
+	~2,157
+	~550 m
+	6
+	12 MP (4032×3024)
+	12.2 MP
+	~3 MB
+	~11,765
+	~180 m
+	32
+	
+
+Passes needed assume single-station reception at ~93.8 KB/pass with 110% fountain code overhead. With multi-station concurrent reception over dense coverage areas (e.g., Europe), effective per-pass throughput may be 2–5× higher, reducing passes proportionally.
+10. Energy Cost Per Image Cycle
+Each image cycle has two phases: a short capture burst (phone active) and a long autonomous downlink (MCU + LoRa only). The SPI flash architecture decouples these completely — the phone sleeps during all downlink.
+
+
+Capture phase: 2 minutes, phone active.  Phone wakes, captures, compresses, fountain-encodes, streams packets to MCU, returns to deep sleep.
+E_capture = P_imaging_batt × t_capture
+E_capture = 3,565 mW × (2/60) h = 119 mWh per image
+
+
+Downlink phase: continuous broadcast at 7% LoRa TX duty cycle.  The MCU transmits from SPI flash around the clock. Downlink energy is not allocated per-image but as a continuous overhead that replaces the sleep-mode baseline whenever image data is queued.
+P_downlink_batt = 161 mW (vs. 112 mW sleep baseline)
+Downlink overhead above sleep = 161 − 112 = 49 mW additional
+
+
+Because the downlink runs continuously at only 49 mW above the sleep baseline, the energy cost of downlink is dramatically lower than Revision 1 (which required 1,197 mW at battery for phone idle + LoRa TX). The dominant energy cost per image is now the 2-minute capture burst.
+
+
+11. Mission Duration & Total Image Count
+Usable TinyGS passes per day: 8 (conservative, SSO orbit).  A sun-synchronous orbit at ~500 km provides good global coverage of TinyGS’s 1,400+ ground stations. We estimate 6–10 usable passes per day where at least one station receives packets.
+With continuous downlink, the satellite is always in one of two states: downlink mode (161 mW, when image data is queued in flash) or sleep mode (112 mW, when flash is empty and awaiting next capture). Since the satellite will almost always have data to transmit, we use 161 mW as the effective baseline.
+E_delivered = 45.5 Wh = 45,500 mWh
+E_baseline_per_day = P_downlink_batt × 24 h = 161 mW × 24 = 3,864 mWh/day
+E_capture_per_image = 119 mWh
+
+
+Images per day: limited by downlink throughput, not capture energy.  At 8 passes/day with 93.8 KB per pass (single-station), plus multi-station multiplier, the effective daily throughput is ~750–2,000 KB/day. Images are captured only as fast as they can be downlinked.
+N_images_per_day = N_passes / passes_per_image
+E_total_per_day = E_baseline_per_day + (N_images_per_day × E_capture)
+T_mission = E_delivered / E_total_per_day
+
+
+Resolution
+	Images/Day
+	Energy/Day
+	Mission Days
+	Total Images
+	Bottleneck
+	720p
+	2.7
+	4,185 mWh
+	10.9 days
+	~29
+	Downlink-limited
+	1 MP
+	2
+	4,102 mWh
+	11.1 days
+	~22
+	Downlink-limited
+	2 MP
+	1.3
+	4,019 mWh
+	11.3 days
+	~15
+	Downlink-limited
+	12 MP
+	0.25
+	3,894 mWh
+	11.7 days
+	~3
+	Downlink-limited
+	
+
+Compared to Revision 1, mission duration increases by ~0.5–1 day at all resolutions because the downlink overhead is much lower (161 mW vs. the previous effective average that included phone idle periods). Total image counts remain similar because the bottleneck is still LoRa throughput, not energy. The primary benefit of the SPI flash architecture is operational simplicity and robustness, not raw image count.
+12. Internal Resistance & Voltage Sag Check
+Verify battery voltage sag under peak load remains acceptable for the 5V switching regulator.  At cold temperatures, Li-ion internal resistance increases. We confirm that even at peak current, the voltage drop does not cause the pack to fall below the regulator’s minimum input (~5.5V with dropout).
+R_internal (25°C) = 60 mΩ per cell  (measured, lygte-info)
+R_internal (−10°C) ≈ 60 × 2.5 = 150 mΩ per cell  (estimated 2.5× increase)
+
+
+Peak current: imaging mode at 3,565 mW from a 7.27V pack, split across 3 parallel strings.  In the 2S3P configuration, current splits evenly across three parallel strings. Each string is two cells in series, so internal resistance per string is doubled.
+I_pack = 3,565 mW / 7.27 V = 490 mA total
+I_per_string = 490 / 3 = 163 mA per parallel string
+R_string = 2 × 150 mΩ = 300 mΩ per series string
+V_sag = 163 mA × 300 mΩ = 49 mV
+V_pack_min = 2 × 2.5 V (cutoff) + 49 mV sag = 5.05 V  →  acceptable for 5V buck regulator
+
+
+The 49 mV voltage sag is negligible. Even at end-of-discharge (cells at ~3.0V each, pack at ~6.0V), the sag only brings the bus to ~5.95V, which remains above the 5V regulator’s minimum input.
+13. Revision 1 vs. Revision 2 Comparison
+Parameter
+	Rev 1 (No SPI Flash)
+	Rev 2 (SPI Flash)
+	Phone states used
+	Active, Idle, Deep Sleep
+	Active, Deep Sleep only
+	Downlink power (at battery)
+	1,197 mW
+	161 mW
+	Phone required for downlink?
+	Yes (idle, serving packets)
+	No
+	Downlink scheduling
+	During predicted passes only
+	Continuous blind broadcast
+	Additional hardware
+	None
+	W25Q32 SPI flash (~$0.50)
+	Mission duration (1 MP)
+	10.6 days
+	11.1 days
+	Total images (1 MP)
+	~21
+	~22
+	Failure mode: phone crash
+	Downlink stops until phone recovers
+	Downlink continues from flash
+	Firmware complexity
+	MCU must coordinate phone for every pass
+	MCU operates independently after capture
+	14. Key Assumptions & Risks
+* Temperature derating (75% at −10°C) is estimated from Li-ion NMC literature, not MJ1-specific cold test data. Actual cold performance could be better or worse. Recommend testing MJ1 cells at −10°C and −20°C before flight.
+* Pixel 4a power draws (3,000 mW active, 80 mW deep sleep) are estimates based on typical smartphone behavior. Actual power depends heavily on software configuration, wakelock management, and which sensors are active. The 80 mW deep sleep figure is aspirational; a phone that fails to fully suspend may draw 200–400 mW, which would increase the baseline by 70–190 mW and reduce mission duration by 15–25%. Bench measurement with flight software is essential.
+* Passive thermal management (no heater) assumes adequate insulation around the battery pack. Thermal vacuum chamber testing is needed to validate the −10°C assumption.
+* TinyGS pass count (8/day usable) is a rough estimate. The TinyGS network has ~1,400 active stations, heavily concentrated in Europe. SSO orbits have favorable coverage but passes over the Pacific and Southern Hemisphere have sparse station availability. Multi-station concurrent reception during European passes partially compensates.
+* JPEG compression ratios assume moderate-detail Earth imagery. Highly detailed scenes (urban, coastlines) compress less; uniform scenes (ocean, clouds) compress more.
+* The 437 MHz amateur band requires a ham radio license (Technician class minimum) and prohibits encryption. All transmitted data must be decodable by any licensed amateur. Callsign identification required.
+* Fountain code reconstruction assumes the aggregate TinyGS network receives ≥110% of encoded packets per image across all stations and all passes. The 2–3× over-transmission strategy provides significant margin.
+* SPI flash (W25Q32) is rated for commercial temperature range (0°C to +70°C) or industrial (−40°C to +85°C). The industrial variant should be selected. Flash memory is generally more radiation-tolerant than DRAM but may accumulate bit errors over long missions; acceptable for a 7–11 day mission duration.
+* The continuous 7% LoRa TX duty cycle transmits ~28,800 packets per day. At 8 usable passes of ~8 minutes each, roughly 64 minutes per day have a station in range, meaning ~4% of transmitted packets reach a ground station. The remaining 96% are transmitted into empty sky. Energy cost of wasted transmissions: ~49 mW × 0.96 × 24 h = 1,129 mWh/day. This is acceptable given the energy budget but could be reduced with onboard orbit prediction if a GPS module were added in a future revision.
+
+
+[a]ask for Andrew's feedback here.
+[b]Should make a system diagram in the form of a finite state machine diagram to understand state-switching for phone/LoRa.

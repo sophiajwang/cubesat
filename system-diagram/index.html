@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PhoneSat 3.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Interactive system diagram for PhoneSat 3.0 CubeSat showing subsystems, power flows, and data connections." />
+  <link rel="stylesheet" href="../css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/p5@1.9.0/lib/p5.min.js"></script>
+</head>
+<body>
+  <main>
+    <p><a href="../index.html">&larr; Back to Home</a></p>
+
+    <h1>System Diagram</h1>
+    <p>Interactive block diagram of PhoneSat 3.0 subsystems. Click any component for detailed specifications and power information.</p>
+
+    <div class="mode-selector">
+      <button class="mode-btn active" data-mode="all">All Systems</button>
+      <button class="mode-btn" data-mode="sleep">Sleep Mode (95 mW)</button>
+      <button class="mode-btn" data-mode="imaging">Imaging Mode (3,030 mW)</button>
+      <button class="mode-btn" data-mode="downlink">Downlink Mode (137 mW)</button>
+    </div>
+
+    <div class="diagram-legend">
+      <div class="legend-item">
+        <div class="legend-box power-subsys"></div>
+        <span>Power Subsystem</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-box compute-subsys"></div>
+        <span>Compute Subsystem</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-box comms-subsys"></div>
+        <span>Comms Subsystem</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-box sensors-subsys"></div>
+        <span>Sensors/ADCS</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line power"></div>
+        <span>Power Lines</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line data"></div>
+        <span>Data Lines</span>
+      </div>
+      <div class="legend-item">
+        <div class="legend-line rf"></div>
+        <span>RF Link</span>
+      </div>
+    </div>
+
+    <div id="diagram-container"></div>
+
+    <!-- Detail panel (hidden by default) -->
+    <div id="detail-overlay" class="detail-overlay" style="display: none;"></div>
+    <div id="detail-panel" class="detail-panel" style="display: none;">
+      <button class="close-btn" id="close-detail">&times;</button>
+      <h3 id="detail-title">Component</h3>
+      <div id="detail-content"></div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="footer-inner">
+      <span>PhoneSat 3.0 Documentation</span>
+    </div>
+  </footer>
+
+  <script src="diagram.js"></script>
+</body>
+</html>

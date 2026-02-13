@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>PhoneSat 3.0</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="Detailed power budget analysis for PhoneSat 3.0 CubeSat - battery configuration, operating modes, and mission duration estimates." />
+  <link rel="stylesheet" href="../css/style.css" />
+  <!-- KaTeX for LaTeX rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+</head>
+<body>
+  <div class="page-with-toc">
+    <!-- Table of Contents Sidebar -->
+    <aside class="toc-sidebar">
+      <a href="../index.html" class="home-link">&larr; PhoneSat 3.0</a>
+      <h2>Contents</h2>
+      <ul>
+        <li><a href="#section-1">1. Battery Pack Configuration</a></li>
+        <li><a href="#section-2">2. Cold Temperature Derating</a></li>
+        <li><a href="#section-3">3. Voltage Regulation Losses</a></li>
+        <li><a href="#section-4">4. SPI Flash Architecture</a></li>
+        <li><a href="#section-5">5. Subsystem Power Draws</a></li>
+        <li><a href="#section-6">6. Operating Modes</a></li>
+        <li><a href="#section-7">7. Transmission Strategy</a></li>
+        <li><a href="#section-8">8. Downlink Data Rate</a></li>
+        <li><a href="#section-9">9. Image Size vs Resolution</a></li>
+        <li><a href="#section-10">10. Energy Cost Per Image</a></li>
+        <li><a href="#section-11">11. Mission Duration</a></li>
+        <li><a href="#section-12">12. Internal Resistance Check</a></li>
+        <li><a href="#section-13">13. Rev 1 vs Rev 2</a></li>
+        <li><a href="#section-14">14. Assumptions & Risks</a></li>
+      </ul>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="page-content">
+      <h1>Power Budget</h1>
+      <p>Battery-only power budget for PhoneSat 3.0. Back-of-envelope calculation using 6x LG MJ1 18650 cells, no solar, with LoRa/TinyGS downlink.</p>
+
+      <!-- Section 1: Battery Pack Configuration -->
+      <h2 id="section-1">1. Battery Pack Configuration</h2>
+
+      <p><strong>Cell selection:</strong> LG MJ1 18650 (3500 mAh nominal). Measured test data from lygte-info.dk confirms 11.9 Wh per cell at low discharge rates (0.2A, 25°C). The MJ1 datasheet specifies discharge down to −20°C, which is the key enabler for a battery-only architecture without heaters.</p>
+
+      <div class="info-box warning">
+        <div class="info-box-title">Note</div>
+        <p style="margin: 0.5rem 0 0 0;">The lygte-info tests were conducted at 25°C only; cold-temperature capacity retention is estimated from NMC Li-ion literature, not MJ1-specific test data.</p>
+      </div>
+
+      <div class="equation">
+        $$E_{\text{cell}} = 11.9 \text{ Wh} \quad \text{(measured at 0.2A, 25°C)}$$
+      </div>
+
+      <p><strong>Pack topology:</strong> 2S3P (2 series, 3 parallel = 6 cells total). Two cells in series gives a nominal bus voltage of 7.27V, high enough to efficiently regulate down to 5V (for the phone's USB input) and 3.3V (for the MCU and LoRa radio). Three cells in parallel gives 10,500 mAh capacity and keeps per-cell current very low.</p>
+
+      <p>At our peak system draw (~500 mA total), each cell sees only ~165 mA — well below the 0.2A test point, so we get essentially full rated capacity at room temperature.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        V_{\text{pack}} &= 2 \times 3.635 \text{ V} = 7.27 \text{ V nominal} \\[0.5em]
+        C_{\text{pack}} &= 3 \times 3{,}500 \text{ mAh} = 10{,}500 \text{ mAh} \\[0.5em]
+        E_{\text{pack}} &= 6 \times 11.9 \text{ Wh} = 71.4 \text{ Wh}
+        \end{aligned}$$
+      </div>
+
+      <!-- Section 2: Cold Temperature Derating -->
+      <h2 id="section-2">2. Cold Temperature Derating</h2>
+
+      <p><strong>Operating temperature:</strong> −10°C (conservative estimate for insulated pack in LEO).</p>
+
+      <p>A 1U CubeSat with MLI or aerogel insulation around the battery pack, combined with waste heat from the phone during active periods, should keep batteries above −10°C even during eclipse. The 294g of cell mass provides significant thermal inertia: at ~1 J/g·K and ~0.5W heat loss through insulation, it would take over 3 hours to drop 20°C — far longer than a 35-minute eclipse.</p>
+
+      <p>No heater is included; a firmware-based low-temperature cutoff at −15°C provides a safety net.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        \text{Capacity retention at } {-}10°\text{C} &\approx 75\% \quad \text{(typical NMC Li-ion)} \\[0.5em]
+        E_{\text{derated}} &= 71.4 \text{ Wh} \times 0.75 = 53.6 \text{ Wh}
+        \end{aligned}$$
+      </div>
+
+      <!-- Section 3: Voltage Regulation Losses -->
+      <h2 id="section-3">3. Voltage Regulation Losses</h2>
+
+      <p><strong>Switching regulator efficiency:</strong> 85% end-to-end from battery to load.</p>
+
+      <p>The voltage regulators step down from the 7.27V battery bus to 5V (for the Pixel 4a via USB) and 3.3V (for the ATmega328 MCU, SPI flash, and LoRa radio). Switching regulators in this voltage/current range typically achieve 85–90% efficiency; we use 85% as a conservative estimate, accounting for light-load efficiency drop during sleep modes.</p>
+
+      <div class="equation">
+        $$E_{\text{delivered}} = 53.6 \text{ Wh} \times 0.85 = 45.5 \text{ Wh available at loads}$$
+      </div>
+
+      <!-- Section 4: SPI Flash Architecture -->
+      <h2 id="section-4">4. SPI Flash Architecture</h2>
+
+      <div class="info-box success">
+        <div class="info-box-title">Key Innovation</div>
+        <p style="margin: 0.5rem 0 0 0;">This revision adds external SPI flash memory (W25Q32, 4 MB) to the MCU, enabling a key architectural change: the phone is only needed during image capture. All downlink operations are handled autonomously by the MCU, eliminating the phone idle state from the power budget.</p>
+      </div>
+
+      <h3>Data Flow for Each Image Cycle</h3>
+      <ol>
+        <li>MCU wakes phone from deep sleep via USB wake signal.</li>
+        <li>Phone captures image, compresses to JPEG, runs fountain code encoder, generates packet queue.</li>
+        <li>Phone streams pre-built 255-byte packets to MCU over USB serial.</li>
+        <li>MCU writes packets sequentially to SPI flash.</li>
+        <li>Phone returns to deep sleep. Total active time: ~2 minutes.</li>
+        <li>MCU autonomously reads packets from flash and transmits via LoRa on a continuous duty cycle. No phone involvement.</li>
+      </ol>
+
+      <h3>Watchdog Strategy</h3>
+      <ul>
+        <li>The MCU's built-in hardware watchdog timer (independent oscillator, 1–8 second timeout) protects against firmware hangs.</li>
+        <li>A latchup protection circuit (current-sense resistor + comparator) on the MCU's power rail provides last-resort recovery from radiation-induced latchup events.</li>
+        <li>The MCU monitors phone responsiveness only during wake transitions — if the phone does not respond within 60 seconds of a wake signal, the MCU power-cycles it via a MOSFET on the 5V rail.</li>
+        <li>During phone deep sleep, no watchdog monitoring is needed.</li>
+      </ul>
+
+      <!-- Section 5: Subsystem Power Draws -->
+      <h2 id="section-5">5. Subsystem Power Draws</h2>
+
+      <p>Each subsystem's power draw is estimated at the load (after regulation). The "at battery" column divides by 0.85 to account for regulator losses.</p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Subsystem</th>
+              <th>At Load</th>
+              <th>At Battery</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Pixel 4a — Active</td>
+              <td class="num">3,000 mW</td>
+              <td class="num">3,529 mW</td>
+              <td>Imaging, JPEG compression, fountain code encoding, packet streaming to MCU.</td>
+            </tr>
+            <tr>
+              <td>Pixel 4a — Deep Sleep</td>
+              <td class="num">80 mW</td>
+              <td class="num">94 mW</td>
+              <td>CPU power-gated, DRAM self-refresh, USB suspended. Dominant phone state.</td>
+            </tr>
+            <tr>
+              <td>Bridge MCU (ATmega328)</td>
+              <td class="num">15 mW</td>
+              <td class="num">18 mW</td>
+              <td>Always on. 3.3V, 8 MHz. Includes watchdog, thermistor ADC, serial heartbeat.</td>
+            </tr>
+            <tr>
+              <td>SPI Flash (W25Q32)</td>
+              <td class="num">15 mW</td>
+              <td class="num">18 mW</td>
+              <td>~4 mA active read at 3.3V during downlink; ~1 µA standby.</td>
+            </tr>
+            <tr>
+              <td>LoRa Radio — TX</td>
+              <td class="num">400 mW</td>
+              <td class="num">471 mW</td>
+              <td>COTS SX127x at +20 dBm, 437 MHz. Active ~200 ms per packet.</td>
+            </tr>
+            <tr>
+              <td>LoRa Radio — Sleep</td>
+              <td class="num">≈0 mW</td>
+              <td class="num">≈0 mW</td>
+              <td>Microamp quiescent. Radio sleeps except during TX bursts.</td>
+            </tr>
+            <tr>
+              <td>Heater</td>
+              <td class="num">0 mW</td>
+              <td class="num">0 mW</td>
+              <td>Not included. Passive thermal management with MLI insulation.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="info-box">
+        <div class="info-box-title">Key Change from Rev 1</div>
+        <p style="margin: 0.5rem 0 0 0;">The phone idle state (~600 mW) from Revision 1 has been eliminated. The phone is either active (capturing) or in deep sleep. All downlink is handled by the MCU + SPI flash + LoRa radio without phone involvement.</p>
+      </div>
+
+      <!-- Section 6: Operating Modes -->
+      <h2 id="section-6">6. Operating Modes</h2>
+
+      <h3>Sleep Mode</h3>
+      <p>Phone in deep sleep, MCU awake, LoRa radio asleep, SPI flash standby. This is the baseline power draw between active events. The MCU runs its main loop (watchdog kicks, thermistor reads) and duty-cycles the LoRa radio for auto-beacon transmission (~50 bytes every 60 seconds, 0.3% duty cycle).</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        P_{\text{sleep}} &= (80 + 15 + 0 + 0) \text{ mW at load} = 95 \text{ mW} \\[0.5em]
+        P_{\text{sleep,batt}} &= \frac{95}{0.85} = 112 \text{ mW at battery}
+        \end{aligned}$$
+      </div>
+
+      <h3>Imaging Mode</h3>
+      <p>Phone active, MCU awake, LoRa radio asleep, SPI flash write. The phone wakes, captures an image, compresses to JPEG, runs the fountain code encoder, and streams packets to the MCU over USB serial. Duration: ~2 minutes.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        P_{\text{imaging}} &= (3{,}000 + 15 + 15 + 0) \text{ mW at load} = 3{,}030 \text{ mW} \\[0.5em]
+        P_{\text{imaging,batt}} &= \frac{3{,}030}{0.85} = 3{,}565 \text{ mW at battery}
+        \end{aligned}$$
+      </div>
+
+      <h3>Downlink Mode</h3>
+      <p>Phone in deep sleep, MCU awake, LoRa radio duty-cycled TX, SPI flash read. The MCU reads packets from SPI flash and transmits them over LoRa on a continuous duty cycle (one 200 ms TX burst every ~3 seconds, ~7% duty cycle). This mode runs autonomously 24/7.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        \text{LoRa TX duty cycle} &= \frac{200 \text{ ms}}{3{,}000 \text{ ms}} = 6.7\% \\[0.5em]
+        P_{\text{LoRa,avg}} &= 400 \text{ mW} \times 0.067 + 0 \text{ mW} \times 0.933 = 27 \text{ mW} \\[0.5em]
+        P_{\text{downlink}} &= (80 + 15 + 15 + 27) \text{ mW at load} = 137 \text{ mW} \\[0.5em]
+        P_{\text{downlink,batt}} &= \frac{137}{0.85} = 161 \text{ mW at battery}
+        \end{aligned}$$
+      </div>
+
+      <div class="info-box success">
+        <div class="info-box-title">87% Power Reduction</div>
+        <p style="margin: 0.5rem 0 0 0;">The downlink mode power dropped from 1,197 mW to 161 mW at battery — an 87% reduction — because the phone no longer needs to be in idle mode during downlink.</p>
+      </div>
+
+      <!-- Section 7: Transmission Strategy -->
+      <h2 id="section-7">7. Transmission Strategy</h2>
+
+      <p>The satellite has no onboard orbit determination, no GPS, and no uplink capability from TinyGS ground stations. It cannot know when it is within range of a ground station.</p>
+
+      <h3>Approach: Continuous Blind Broadcast with Fountain Codes</h3>
+      <p>The MCU transmits fountain-coded packets at a steady duty cycle (~1 packet every 3 seconds) around the clock, regardless of whether a ground station is in range. Packets transmitted over oceans or unpopulated areas are wasted, but the energy cost per wasted packet is negligible:</p>
+
+      <div class="equation">
+        $$E_{\text{packet}} = 400 \text{ mW} \times 200 \text{ ms} = 0.08 \text{ mWh}$$
+      </div>
+
+      <h3>Ground-Side Reconstruction</h3>
+      <p>TinyGS ground stations (~1,400 active globally) automatically tune to the satellite's frequency when a pass is predicted and upload all received packets to a central MQTT backend. Each station captures a different random subset of fountain-coded packets. A ground-side reconstruction script collects all packets for a given image ID across all stations. Once the total unique packet count exceeds ~110% of the original image size, the image is fully reconstructable.</p>
+
+      <h3>Redundancy Design: 2–3× Over-transmission</h3>
+      <p>For a 250 KB image needing ~275 KB of received data, transmitting over ~20 orbits produces ~1,876 KB of broadcast data; at 50% aggregate reception rate, ~938 KB is received — well above the threshold.</p>
+
+      <!-- Section 8: Downlink Data Rate -->
+      <h2 id="section-8">8. Downlink Data Rate</h2>
+
+      <p><strong>LoRa configuration:</strong> SF10, BW 250 kHz, CR 4/5 at 437 MHz. This configuration matches common TinyGS satellites and provides a good balance of link margin and throughput for LEO-to-ground.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        R_{\text{raw}} &= \text{SF} \times \frac{\text{BW}}{2^{\text{SF}}} \times \text{CR} \\[0.5em]
+        R_{\text{raw}} &= 10 \times \frac{250{,}000}{1{,}024} \times \frac{4}{5} = 1{,}953 \text{ bps}
+        \end{aligned}$$
+      </div>
+
+      <p><strong>Protocol overhead:</strong> ~20% for preamble, sync word, packet headers, CRC, inter-packet gaps.</p>
+
+      <div class="equation">
+        $$R_{\text{effective}} = 1{,}953 \times 0.80 = 1{,}563 \text{ bps} \approx 1.56 \text{ kbps}$$
+      </div>
+
+      <p><strong>Pass parameters:</strong> ~8 minutes usable above 10° elevation, ~500 km altitude. The satellite's radio footprint at 10° elevation has a radius of ~1,500 km.</p>
+
+      <div class="equation">
+        $$D_{\text{pass}} = 1{,}563 \text{ bps} \times 8 \text{ min} \times 60 \text{ s/min} = 750{,}240 \text{ bits} = 93.8 \text{ KB/pass/station}$$
+      </div>
+
+      <!-- Section 9: Image Size vs Resolution -->
+      <h2 id="section-9">9. Image Size vs Resolution</h2>
+
+      <p>The Pixel 4a captures 12 MP images natively but downscales and JPEG-compresses on-board before fountain encoding. The phone also runs the fountain code encoder, generating a stream of independently useful encoded packets.</p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Resolution</th>
+              <th>Megapixels</th>
+              <th>JPEG Size</th>
+              <th>Packets (255B)</th>
+              <th>GSD at 500km</th>
+              <th>Passes Needed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>720p (1280×720)</td>
+              <td class="num">0.9 MP</td>
+              <td class="num">~250 KB</td>
+              <td class="num">~980</td>
+              <td class="num">~500 m</td>
+              <td class="num">3</td>
+            </tr>
+            <tr>
+              <td>1 MP (1152×864)</td>
+              <td class="num">1.0 MP</td>
+              <td class="num">~300 KB</td>
+              <td class="num">~1,176</td>
+              <td class="num">~560 m</td>
+              <td class="num">4</td>
+            </tr>
+            <tr>
+              <td>2 MP (1600×1200)</td>
+              <td class="num">2.0 MP</td>
+              <td class="num">~550 KB</td>
+              <td class="num">~2,157</td>
+              <td class="num">~550 m</td>
+              <td class="num">6</td>
+            </tr>
+            <tr>
+              <td>12 MP (4032×3024)</td>
+              <td class="num">12.2 MP</td>
+              <td class="num">~3 MB</td>
+              <td class="num">~11,765</td>
+              <td class="num">~180 m</td>
+              <td class="num">32</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><em>Passes needed assume single-station reception at ~93.8 KB/pass with 110% fountain code overhead. With multi-station concurrent reception, effective throughput may be 2–5× higher.</em></p>
+
+      <!-- Section 10: Energy Cost Per Image -->
+      <h2 id="section-10">10. Energy Cost Per Image Cycle</h2>
+
+      <p>Each image cycle has two phases: a short capture burst (phone active) and a long autonomous downlink (MCU + LoRa only). The SPI flash architecture decouples these completely.</p>
+
+      <h3>Capture Phase</h3>
+      <p>2 minutes, phone active. Phone wakes, captures, compresses, fountain-encodes, streams packets to MCU, returns to deep sleep.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        E_{\text{capture}} &= P_{\text{imaging,batt}} \times t_{\text{capture}} \\[0.5em]
+        E_{\text{capture}} &= 3{,}565 \text{ mW} \times \frac{2}{60} \text{ h} = 119 \text{ mWh per image}
+        \end{aligned}$$
+      </div>
+
+      <h3>Downlink Phase</h3>
+      <p>Continuous broadcast at 7% LoRa TX duty cycle. The MCU transmits from SPI flash around the clock. Downlink energy is not allocated per-image but as a continuous overhead.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        P_{\text{downlink,batt}} &= 161 \text{ mW} \quad \text{vs.} \quad P_{\text{sleep}} = 112 \text{ mW} \\[0.5em]
+        \Delta P_{\text{downlink}} &= 161 - 112 = 49 \text{ mW additional}
+        \end{aligned}$$
+      </div>
+
+      <div class="info-box">
+        <p style="margin: 0;">Because the downlink runs continuously at only 49 mW above the sleep baseline, the dominant energy cost per image is now the 2-minute capture burst (119 mWh), not the downlink.</p>
+      </div>
+
+      <!-- Section 11: Mission Duration -->
+      <h2 id="section-11">11. Mission Duration & Total Image Count</h2>
+
+      <p><strong>Usable TinyGS passes per day:</strong> 8 (conservative, SSO orbit). A sun-synchronous orbit at ~500 km provides good global coverage of TinyGS's 1,400+ ground stations.</p>
+
+      <p>With continuous downlink, the satellite is almost always in downlink mode (161 mW) rather than sleep mode (112 mW).</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        E_{\text{delivered}} &= 45.5 \text{ Wh} = 45{,}500 \text{ mWh} \\[0.5em]
+        E_{\text{baseline/day}} &= P_{\text{downlink,batt}} \times 24 \text{ h} = 161 \text{ mW} \times 24 = 3{,}864 \text{ mWh/day} \\[0.5em]
+        E_{\text{capture/image}} &= 119 \text{ mWh}
+        \end{aligned}$$
+      </div>
+
+      <h3>Images per Day</h3>
+      <p>Limited by downlink throughput, not capture energy. At 8 passes/day with 93.8 KB per pass, plus multi-station multiplier, the effective daily throughput is ~750–2,000 KB/day.</p>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Resolution</th>
+              <th>Images/Day</th>
+              <th>Energy/Day</th>
+              <th>Mission Days</th>
+              <th>Total Images</th>
+              <th>Bottleneck</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="highlight">
+              <td>720p</td>
+              <td class="num">2.7</td>
+              <td class="num">4,185 mWh</td>
+              <td class="num">10.9 days</td>
+              <td class="num">~29</td>
+              <td>Downlink-limited</td>
+            </tr>
+            <tr>
+              <td>1 MP</td>
+              <td class="num">2</td>
+              <td class="num">4,102 mWh</td>
+              <td class="num">11.1 days</td>
+              <td class="num">~22</td>
+              <td>Downlink-limited</td>
+            </tr>
+            <tr>
+              <td>2 MP</td>
+              <td class="num">1.3</td>
+              <td class="num">4,019 mWh</td>
+              <td class="num">11.3 days</td>
+              <td class="num">~15</td>
+              <td>Downlink-limited</td>
+            </tr>
+            <tr>
+              <td>12 MP</td>
+              <td class="num">0.25</td>
+              <td class="num">3,894 mWh</td>
+              <td class="num">11.7 days</td>
+              <td class="num">~3</td>
+              <td>Downlink-limited</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 12: Internal Resistance Check -->
+      <h2 id="section-12">12. Internal Resistance & Voltage Sag Check</h2>
+
+      <p>Verify battery voltage sag under peak load remains acceptable for the 5V switching regulator. At cold temperatures, Li-ion internal resistance increases.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        R_{\text{internal}}(25°\text{C}) &= 60 \text{ m}\Omega \text{ per cell} \quad \text{(measured, lygte-info)} \\[0.5em]
+        R_{\text{internal}}({-}10°\text{C}) &\approx 60 \times 2.5 = 150 \text{ m}\Omega \text{ per cell} \quad \text{(estimated 2.5× increase)}
+        \end{aligned}$$
+      </div>
+
+      <p><strong>Peak current:</strong> imaging mode at 3,565 mW from a 7.27V pack, split across 3 parallel strings.</p>
+
+      <div class="equation">
+        $$\begin{aligned}
+        I_{\text{pack}} &= \frac{3{,}565 \text{ mW}}{7.27 \text{ V}} = 490 \text{ mA total} \\[0.5em]
+        I_{\text{per string}} &= \frac{490}{3} = 163 \text{ mA per parallel string} \\[0.5em]
+        R_{\text{string}} &= 2 \times 150 \text{ m}\Omega = 300 \text{ m}\Omega \text{ per series string} \\[0.5em]
+        V_{\text{sag}} &= 163 \text{ mA} \times 300 \text{ m}\Omega = 49 \text{ mV} \\[0.5em]
+        V_{\text{pack,min}} &= 2 \times 2.5 \text{ V (cutoff)} + 49 \text{ mV sag} = 5.05 \text{ V}
+        \end{aligned}$$
+      </div>
+
+      <div class="info-box success">
+        <p style="margin: 0;">The 49 mV voltage sag is negligible. Even at end-of-discharge (cells at ~3.0V each, pack at ~6.0V), the sag only brings the bus to ~5.95V, which remains above the 5V regulator's minimum input. ✓</p>
+      </div>
+
+      <!-- Section 13: Rev 1 vs Rev 2 Comparison -->
+      <h2 id="section-13">13. Rev 1 vs Rev 2 Comparison</h2>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>Parameter</th>
+              <th>Rev 1 (No SPI Flash)</th>
+              <th>Rev 2 (SPI Flash)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Phone states used</td>
+              <td>Active, Idle, Deep Sleep</td>
+              <td>Active, Deep Sleep only</td>
+            </tr>
+            <tr>
+              <td>Downlink power (at battery)</td>
+              <td class="num">1,197 mW</td>
+              <td class="num">161 mW</td>
+            </tr>
+            <tr>
+              <td>Phone required for downlink?</td>
+              <td>Yes (idle, serving packets)</td>
+              <td>No</td>
+            </tr>
+            <tr>
+              <td>Downlink scheduling</td>
+              <td>During predicted passes only</td>
+              <td>Continuous blind broadcast</td>
+            </tr>
+            <tr>
+              <td>Additional hardware</td>
+              <td>None</td>
+              <td>W25Q32 SPI flash (~$0.50)</td>
+            </tr>
+            <tr>
+              <td>Mission duration (1 MP)</td>
+              <td class="num">10.6 days</td>
+              <td class="num">11.1 days</td>
+            </tr>
+            <tr>
+              <td>Total images (1 MP)</td>
+              <td class="num">~21</td>
+              <td class="num">~22</td>
+            </tr>
+            <tr>
+              <td>Failure mode: phone crash</td>
+              <td>Downlink stops until recovery</td>
+              <td>Downlink continues from flash</td>
+            </tr>
+            <tr>
+              <td>Firmware complexity</td>
+              <td>MCU coordinates phone for passes</td>
+              <td>MCU operates independently</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Section 14: Key Assumptions & Risks -->
+      <h2 id="section-14">14. Key Assumptions & Risks</h2>
+
+      <ul>
+        <li><strong>Temperature derating (75% at −10°C)</strong> is estimated from Li-ion NMC literature, not MJ1-specific cold test data. Recommend testing MJ1 cells at −10°C and −20°C before flight.</li>
+
+        <li><strong>Pixel 4a power draws</strong> (3,000 mW active, 80 mW deep sleep) are estimates. The 80 mW deep sleep figure is aspirational; a phone that fails to fully suspend may draw 200–400 mW, reducing mission duration by 15–25%. Bench measurement with flight software is essential.</li>
+
+        <li><strong>Passive thermal management</strong> (no heater) assumes adequate insulation. Thermal vacuum chamber testing is needed to validate the −10°C assumption.</li>
+
+        <li><strong>TinyGS pass count (8/day usable)</strong> is a rough estimate. The TinyGS network is heavily concentrated in Europe; passes over the Pacific have sparse coverage.</li>
+
+        <li><strong>JPEG compression ratios</strong> assume moderate-detail Earth imagery. Urban/coastline scenes compress less; ocean/clouds compress more.</li>
+
+        <li><strong>437 MHz amateur band</strong> requires a ham radio license (Technician class minimum) and prohibits encryption. All transmitted data must be decodable by any licensed amateur. Callsign identification required.</li>
+
+        <li><strong>Fountain code reconstruction</strong> assumes the aggregate TinyGS network receives ≥110% of encoded packets per image. The 2–3× over-transmission strategy provides margin.</li>
+
+        <li><strong>SPI flash (W25Q32)</strong> industrial variant (−40°C to +85°C) should be selected. Flash memory is generally radiation-tolerant but may accumulate bit errors; acceptable for an 11-day mission.</li>
+
+        <li><strong>Wasted transmissions:</strong> The continuous 7% duty cycle transmits ~28,800 packets/day. Only ~4% reach a ground station. Energy cost of wasted transmissions: ~1,129 mWh/day. Acceptable given the budget but could be reduced with GPS in a future revision.</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>
+    <div class="footer-inner">
+      <span>PhoneSat 3.0 Documentation</span>
+    </div>
+  </footer>
+
+  <script>
+    // Initialize KaTeX auto-render
+    document.addEventListener("DOMContentLoaded", function() {
+      renderMathInElement(document.body, {
+        delimiters: [
+          {left: '$$', right: '$$', display: true},
+          {left: '$', right: '$', display: false}
+        ],
+        throwOnError: false
+      });
+
+      // TOC scroll spy
+      const tocLinks = document.querySelectorAll('.toc-sidebar a[href^="#"]');
+      const sections = document.querySelectorAll('h2[id]');
+
+      function updateActiveLink() {
+        let current = '';
+        sections.forEach(section => {
+          const sectionTop = section.offsetTop;
+          if (window.scrollY >= sectionTop - 100) {
+            current = section.getAttribute('id');
+          }
+        });
+
+        tocLinks.forEach(link => {
+          link.classList.remove('active');
+          if (link.getAttribute('href') === '#' + current) {
+            link.classList.add('active');
+          }
+        });
+      }
+
+      window.addEventListener('scroll', updateActiveLink);
+      updateActiveLink();
+
+      // Smooth scroll for TOC links
+      tocLinks.forEach(link => {
+        link.addEventListener('click', function(e) {
+          e.preventDefault();
+          const targetId = this.getAttribute('href').slice(1);
+          const target = document.getElementById(targetId);
+          if (target) {
+            target.scrollIntoView({ behavior: 'smooth' });
+          }
+        });
+      });
+    });
+  </script>
+</body>
+</html>
