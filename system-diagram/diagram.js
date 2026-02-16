@@ -6,136 +6,273 @@ const subsystemColors = {
   power: { border: '#f97316', text: '#c2410c' },
   compute: { border: '#3b82f6', text: '#1d4ed8' },
   sensors: { border: '#ec4899', text: '#be185d' },
+  mechanical: { border: '#7c3aed', text: '#5b21b6' },
   comms: { border: '#22c55e', text: '#15803d' },
   ground: { border: '#9ca3af', text: '#4b5563' }
 };
 
-// Component data with specs
+// Component data with specs (18 components + structure)
 const componentData = {
+  // POWER (3 components)
   battery: {
     id: 'battery',
     name: 'Battery Pack',
     subsystem: 'power',
     specs: {
-      'Configuration': '2S3P (6 cells)',
-      'Cell Type': 'LG MJ1 18650',
-      'Capacity': '10,500 mAh',
-      'Energy': '71.4 Wh (53.6 Wh after derating)',
+      'Configuration': '2S4P (8 cells)',
+      'Cell Type': 'Samsung INR18650-30Q',
+      'Capacity': '12 Ah (12,000 mAh)',
+      'Energy': '86 Wh',
       'Voltage': '7.2V nominal',
-      'Mass': '294g (cells only)'
+      'Mass': '384g (cells only)'
     },
-    notes: 'Tested data from lygte-info.dk confirms 11.9 Wh per cell at 0.2A, 25°C. Cold derating at -10°C reduces usable capacity to 75%.'
+    notes: 'Samsung 30Q cells provide 15A continuous discharge. 2S4P configuration balances voltage and capacity for mission requirements.'
+  },
+  protection: {
+    id: 'protection',
+    name: 'Protection (BQ29700)',
+    subsystem: 'power',
+    specs: {
+      'Chip': 'TI BQ29700DSET',
+      'Configuration': '2S protection',
+      'UV Lockout': '2.5V per cell',
+      'Functions': 'Undervoltage, overcurrent, short-circuit',
+      'Interface': 'Analog sense lines'
+    },
+    notes: 'Hardware battery protection IC. Drives back-to-back MOSFETs for series disconnect on fault conditions.'
   },
   regulators: {
     id: 'regulators',
     name: 'Voltage Regulators',
     subsystem: 'power',
     specs: {
-      '5V Output': 'Switching buck (~85% eff)',
-      '3.3V Output': 'Switching buck (~85% eff)',
-      '5V Load': 'Phone USB input',
-      '3.3V Load': 'MCU, LoRa, Flash'
+      '3.3V Output': 'TPS62A02 buck (~90% eff)',
+      '5V Output': 'TPS62A01 buck (~90% eff)',
+      '3.3V Load': 'MCU, LoRa, Flash, Sensors',
+      '5V Load': 'Camera modules (2×)',
+      'Input': '7.2V protected bus'
     },
-    notes: 'Steps down from 7.2V battery bus. 5V powers Pixel 4a USB charging input. 3.3V powers all logic including ATmega328, SX127x radio, and W25Q32 flash.'
+    notes: 'High-efficiency switching regulators step down from protected 7.2V battery bus. 3.3V is primary logic rail.'
   },
-  phone: {
-    id: 'phone',
-    name: 'Google Pixel 4a',
-    subsystem: 'compute',
-    specs: {
-      'Role': 'OBC, Imaging, Compression, Packetizing',
-      'Camera': '12.2 MP (Sony IMX363)',
-      'Active Power': '3,000 mW',
-      'Deep Sleep': '80 mW',
-      'Functions': 'JPEG compression, fountain encoding'
-    },
-    notes: 'Primary flight computer. Captures images, compresses to JPEG, runs fountain code encoder, streams packets to MCU over USB serial.'
-  },
+
+  // COMPUTE / OBC (5 components)
   mcu: {
     id: 'mcu',
-    name: 'Bridge MCU',
+    name: 'Main MCU (STM32H7)',
     subsystem: 'compute',
     specs: {
-      'Chip': 'ATmega328',
-      'Clock': '8 MHz',
-      'Voltage': '3.3V',
-      'Power': '15 mW (at load)',
-      'Functions': 'Watchdog, thermal, LoRa control'
+      'Chip': 'STM32H743VIT6',
+      'Core': 'Cortex-M7, 480 MHz',
+      'RAM': '1 MB internal',
+      'Features': 'HW JPEG encoder',
+      'Interfaces': 'SPI×6, ADC×3, GPIO',
+      'Power': '~200 mW active'
     },
-    notes: 'Always on. Handles autonomous downlink from SPI flash, thermal monitoring via thermistor ADC, and phone watchdog via MOSFET on 5V rail.'
+    notes: 'Primary flight computer. Handles imaging, JPEG compression, packetization, scheduling, image selection, and thermal control.'
+  },
+  cam1: {
+    id: 'cam1',
+    name: 'Camera #1',
+    subsystem: 'compute',
+    specs: {
+      'Module': 'ArduCAM IMX477 SPI',
+      'Sensor': 'Sony IMX477 (12.3 MP)',
+      'Lens': 'CS-mount f/1.4, all-glass',
+      'Interface': 'SPI1 CS1',
+      'Power': '5V rail'
+    },
+    notes: 'High-resolution Earth imaging camera with onboard MIPI→SPI bridge. CS-mount lens locked at infinity with Loctite 222.'
+  },
+  cam2: {
+    id: 'cam2',
+    name: 'Camera #2',
+    subsystem: 'compute',
+    specs: {
+      'Module': 'ArduCAM IMX477 SPI',
+      'Sensor': 'Sony IMX477 (12.3 MP)',
+      'Lens': 'CS-mount f/1.4, all-glass',
+      'Interface': 'SPI1 CS2',
+      'Power': '5V rail'
+    },
+    notes: 'Redundant imaging camera. Shares SPI1 bus with Camera #1 using separate chip select.'
   },
   flash: {
     id: 'flash',
     name: 'SPI Flash',
     subsystem: 'compute',
     specs: {
-      'Chip': 'W25Q32',
-      'Capacity': '4 MB',
-      'Interface': 'SPI',
-      'Active Power': '~15 mW',
-      'Standby': '~1 µA'
+      'Chip': 'Winbond W25Q128JVSIQ',
+      'Capacity': '16 MB (128 Mbit)',
+      'Interface': 'SPI2',
+      'Voltage': '3.3V',
+      'Temp Range': '-40°C to +85°C'
     },
-    notes: 'Stores fountain-coded packets for autonomous downlink. Key architectural change - enables phone to sleep during all TX operations.'
+    notes: 'Image buffer storage. Stores compressed images and telemetry packets for downlink. Industrial temp rating for space environment.'
   },
+  watchdog: {
+    id: 'watchdog',
+    name: 'Watchdog (TPL5010)',
+    subsystem: 'compute',
+    specs: {
+      'Chip': 'TI TPL5010DDCT',
+      'Function': 'External watchdog timer',
+      'Interface': 'GPIO (heartbeat in, reset out)',
+      'Power': 'Nanopower (~35 nA)'
+    },
+    notes: 'Hardware watchdog provides system recovery if MCU hangs. MCU must send periodic heartbeat or TPL5010 triggers reset.'
+  },
+
+  // SENSORS / ADCS (3 components)
+  magnets: {
+    id: 'magnets',
+    name: 'Magnets + Hysteresis Rods',
+    subsystem: 'sensors',
+    specs: {
+      'Magnet': 'NdFeB N52, ~6×6×30 mm',
+      'Dipole Moment': '~0.3 A·m²',
+      'Hysteresis Rods': 'HyMu-80, 3× rods',
+      'Function': 'B-field alignment + damping',
+      'Connections': 'None (passive)'
+    },
+    notes: 'Passive magnetic ADCS. Permanent magnet aligns Z-axis with Earth field. Hysteresis rods on X/Y axes damp libration over hours-days.'
+  },
+  thermistors: {
+    id: 'thermistors',
+    name: 'Thermistors (×3)',
+    subsystem: 'sensors',
+    specs: {
+      'Type': 'Murata NCP18XH103F03RB',
+      'Resistance': '10kΩ NTC',
+      'Locations': 'Battery, MCU, Structure',
+      'Interface': 'ADC analog (voltage divider)',
+      'Power': '3.3V pullup'
+    },
+    notes: 'Temperature monitoring for thermal management. MCU uses readings to control imaging schedule and heater activation (if present).'
+  },
+  sunsensors: {
+    id: 'sunsensors',
+    name: 'Sun Sensors (×6)',
+    subsystem: 'sensors',
+    specs: {
+      'Type': 'Si photodiode (BPW34)',
+      'Quantity': '6 (1 per face)',
+      'Output': 'Coarse sun vector',
+      'Interface': 'ADC analog',
+      'Power': '3.3V bias'
+    },
+    notes: 'Coarse sun sensors on each CubeSat face. Used for imaging decisions—captures when sun-lit Earth face is visible.'
+  },
+
+  // MECHANICAL / SEPARATION (3 components)
+  rbf: {
+    id: 'rbf',
+    name: 'RBF Switch',
+    subsystem: 'mechanical',
+    specs: {
+      'Type': '2-pin header + flagged jumper',
+      'Function': '1st power inhibit',
+      'Location': 'Accessible through rail',
+      'Operation': 'Pin pulled pre-launch'
+    },
+    notes: 'Remove Before Flight switch. First inhibit in power chain. Red flagged jumper ensures visibility during integration.'
+  },
+  sepswitches: {
+    id: 'sepswitches',
+    name: 'Separation Switches (×2)',
+    subsystem: 'mechanical',
+    specs: {
+      'Type': 'Honeywell 1SM1-T or Omron D2F-01',
+      'Function': '2nd power inhibit + detection',
+      'Location': 'Rail-mounted',
+      'Interface': 'Series power bus + GPIO input'
+    },
+    notes: 'Dual separation switches provide 2nd inhibit. Held closed by deployer mechanism, release on ejection. GPIO signals MCU for separation detection.'
+  },
+  antennadeploy: {
+    id: 'antennadeploy',
+    name: 'Antenna Deploy',
+    subsystem: 'mechanical',
+    specs: {
+      'Mechanism': 'Nichrome burn-wire',
+      'Wire': 'Nichrome 80, ~30 AWG',
+      'Power': '7.2V raw (via MOSFET)',
+      'Timer': '30-min delay post-separation',
+      'Restraint': 'Nylon monofilament'
+    },
+    notes: 'Deployable antenna release. MCU fires MOSFET after 30-min CDS timer. Nichrome heats and melts nylon restraint holding spring steel elements.'
+  },
+
+  // COMMS (2 components)
   lora: {
     id: 'lora',
-    name: 'LoRa Radio',
+    name: 'LoRa Radio (SX1276)',
     subsystem: 'comms',
     specs: {
-      'Chip': 'SX127x',
+      'Module': 'HopeRF RFM96W',
+      'Chip': 'Semtech SX1276',
       'Frequency': '437 MHz',
       'TX Power': '+20 dBm',
-      'TX Power Draw': '400 mW',
-      'Config': 'SF10, BW 250kHz, CR 4/5'
+      'Modulation': 'LoRa SF9/SF10, 125 kHz BW',
+      'Interface': 'SPI3'
     },
-    notes: 'COTS LoRa transceiver. ~7% duty cycle during downlink (200ms TX every 3s). Sleep current is microamps.'
+    notes: 'COTS LoRa transceiver for TinyGS compatibility. ~7% duty cycle during downlink passes. Sleep current is microamps.'
   },
   antenna: {
     id: 'antenna',
     name: 'Antenna System',
     subsystem: 'comms',
     specs: {
-      'Type': 'Half-wave dipoles',
+      'Type': 'Half-wave dipole',
+      'Elements': 'Spring steel (measuring tape)',
+      'Length': '2× 17 cm elements',
       'Frequency': '437 MHz',
-      'Deployment': 'Burn-wire release',
-      'Polarization': 'Linear'
+      'Feed': '50Ω PCB trace',
+      'Deploy': 'Burn-wire release'
     },
-    notes: 'Deployable antenna system with burn-wire mechanism (nichrome). Tuned for amateur 70cm band.'
+    notes: 'Deployable dipole antenna. Spring steel elements self-deploy when nylon restraint is released. Tuned for amateur 70cm band.'
   },
-  thermal: {
-    id: 'thermal',
-    name: 'Thermal',
-    subsystem: 'sensors',
-    specs: {
-      'Insulation': 'Multi-Layer Insulation (MLI)',
-      'Sensor': 'Thermistor (ADC to MCU)',
-      'Type': 'Passive thermal management',
-      'Cutoff': '-15°C firmware limit'
-    },
-    notes: 'Passive thermal management only. Battery thermal mass (294g) provides inertia. MLI reduces heat loss. MCU monitors temperature via thermistor ADC.'
-  },
-  magnets: {
-    id: 'magnets',
-    name: 'Passive Magnets',
-    subsystem: 'sensors',
-    specs: {
-      'Type': 'Permanent magnets',
-      'Function': 'Rough attitude alignment',
-      'Accuracy': 'Low (passive only)'
-    },
-    notes: 'Simple passive ADCS using permanent magnets for rough alignment with Earth magnetic field. No active control.'
-  },
+
+  // GROUND SEGMENT (2 components)
   tinygs: {
     id: 'tinygs',
-    name: 'TinyGS Ground Network',
-    subsystem: 'comms',
+    name: 'TinyGS Network',
+    subsystem: 'ground',
     specs: {
-      'Stations': '1,400+ active',
-      'Coverage': 'Global (dense in Europe)',
+      'Stations': '1,000+ active',
+      'Coverage': 'Global (crowdsourced)',
       'Protocol': 'LoRa @ 437 MHz',
+      'Direction': 'Downlink only',
       'Backend': 'MQTT aggregation'
     },
-    notes: 'Ground segment. Stations auto-tune during predicted passes and upload packets to central backend for fountain code reconstruction.'
+    notes: 'Primary ground segment. Stations auto-tune during predicted passes and upload packets to central backend for data reconstruction.'
+  },
+  commandstation: {
+    id: 'commandstation',
+    name: 'Command Station',
+    subsystem: 'ground',
+    specs: {
+      'Antenna': 'UHF Yagi',
+      'Radio': 'SDR (RTL-SDR or better)',
+      'Direction': 'Uplink',
+      'Purpose': 'Contingency commands only',
+      'Frequency': '437 MHz'
+    },
+    notes: 'Dedicated uplink station for contingency commanding. Not used during nominal operations—satellite is fully autonomous.'
+  },
+
+  // STRUCTURE (for mechanical connection)
+  structure: {
+    id: 'structure',
+    name: 'Structure',
+    subsystem: 'mechanical',
+    specs: {
+      'Form Factor': '1U CubeSat',
+      'Material': 'Al 6061-T6',
+      'Compliance': 'CDS standard rails',
+      'Mass': '~200g (frame only)',
+      'Source': 'Commercial or custom machined'
+    },
+    notes: 'Standard 1U CubeSat frame with CDS-compliant rails. All components mount to structure. Magnets and hysteresis rods bonded/press-fit.'
   }
 };
 

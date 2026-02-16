@@ -28,99 +28,162 @@
         <div class="legend-line rf"></div>
         <span>RF</span>
       </div>
+      <div class="legend-item">
+        <div class="legend-line mechanical"></div>
+        <span>Mechanical</span>
+      </div>
     </div>
 
     <div id="diagram-container">
       <pre class="mermaid">
-%%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#666' }, 'flowchart': { 'curve': 'basis', 'nodeSpacing': 40, 'rankSpacing': 50 }}}%%
-flowchart LR
+%%{init: {'theme': 'base', 'themeVariables': { 'lineColor': '#666' }, 'flowchart': { 'curve': 'basis', 'nodeSpacing': 30, 'rankSpacing': 40 }}}%%
+flowchart TB
     subgraph Power["Power"]
         direction TB
-        Battery["Battery Pack<br/><small>2S3P LG MJ1, 7.2V</small>"]
-        VR["Voltage Regulators<br/><small>5V Phone, 3.3V MCU/LoRa</small>"]
+        Battery["Battery Pack<br/><small>2S4P Samsung 30Q, 86 Wh</small>"]
+        Protection["Protection BQ29700<br/><small>UV lockout, OC protect</small>"]
+        VR["Voltage Regulators<br/><small>3.3V + 5V output</small>"]
     end
 
-    subgraph Center[" "]
+    subgraph Compute["Compute / OBC"]
         direction TB
-        subgraph Compute["Compute"]
-            direction TB
-            Phone["Google Pixel 4a<br/><small>OBC, Imaging, Compression</small>"]
-            MCU["Bridge MCU<br/><small>ATmega328, LoRa SPI, Watchdog</small>"]
-            Flash["SPI Flash<br/><small>W25Q32, 4MB packet storage</small>"]
-        end
-        subgraph Comms["Comms"]
-            direction TB
-            LoRa["LoRa Radio<br/><small>437 MHz</small>"]
-            Antenna["Antenna System<br/><small>Half-wave dipoles</small>"]
-            TinyGS["TinyGS Ground Network<br/><small>1400+ stations</small>"]
-        end
+        MCU["Main MCU STM32H7<br/><small>Imaging, compression, scheduling</small>"]
+        Cam1["Camera #1<br/><small>ArduCAM IMX477</small>"]
+        Cam2["Camera #2<br/><small>ArduCAM IMX477</small>"]
+        Flash["SPI Flash<br/><small>W25Q128, 16 MB</small>"]
+        Watchdog["Watchdog<br/><small>TPL5010</small>"]
     end
 
     subgraph Sensors["Sensors / ADCS"]
         direction TB
-        Thermal["Thermal<br/><small>MLI, thermistor</small>"]
-        Magnets["Passive Magnets<br/><small>Rough alignment</small>"]
+        Magnets["Magnets + Hyst. Rods<br/><small>B-field align, damping</small>"]
+        Thermistors["Thermistors ×3<br/><small>Battery, MCU, structure</small>"]
+        SunSensors["Sun Sensors ×6<br/><small>1 per face</small>"]
     end
 
-    %% Power connections (orange)
-    Battery -->|7.2V| VR
-    VR -->|5V USB| Phone
+    subgraph Mechanical["Mechanical / Separation"]
+        direction TB
+        RBF["RBF Switch<br/><small>1st inhibit, pin-header</small>"]
+        SepSwitches["Sep Switches ×2<br/><small>2nd inhibit, rail-mounted</small>"]
+        AntennaDeploy["Antenna Deploy<br/><small>Burn-wire, 30-min timer</small>"]
+    end
+
+    subgraph Comms["Comms"]
+        direction TB
+        LoRa["LoRa Radio SX1276<br/><small>437 MHz, +20 dBm</small>"]
+        Antenna["Antenna System<br/><small>Half-wave dipole, spring steel</small>"]
+    end
+
+    subgraph Ground["Ground Segment"]
+        direction TB
+        TinyGS["TinyGS Network<br/><small>1000+ stations, crowdsourced</small>"]
+        CommandStation["Command Station<br/><small>UHF Yagi + SDR, contingency</small>"]
+    end
+
+    Structure["Structure<br/><small>1U CubeSat frame</small>"]
+
+    %% Power connections (orange) - 12 total
+    Battery -->|7.2V raw| Protection
+    Protection -->|7.2V protected| VR
     VR -->|3.3V| MCU
+    VR -->|3.3V| Flash
     VR -->|3.3V| LoRa
+    VR -->|3.3V| Thermistors
+    VR -->|3.3V| SunSensors
+    VR -->|5V| Cam1
+    VR -->|5V| Cam2
+    Protection -->|7.2V raw| AntennaDeploy
+    RBF -.->|inhibit 1st| Battery
+    SepSwitches -.->|inhibit 2nd| Battery
 
-    %% Data connections (blue)
-    Phone <-->|USB Serial| MCU
-    MCU -->|SPI| Flash
-    MCU -->|SPI| LoRa
-    MCU -->|Deploy GPIO| Antenna
-    MCU -->|Temp ADC| Thermal
+    %% Data connections (blue) - 9 total
+    MCU <-->|SPI1 CS1| Cam1
+    MCU <-->|SPI1 CS2| Cam2
+    MCU <-->|SPI2| Flash
+    MCU <-->|SPI3| LoRa
+    Thermistors -->|ADC| MCU
+    SunSensors -->|ADC| MCU
+    SepSwitches -->|GPIO| MCU
+    MCU -->|GPIO| AntennaDeploy
+    MCU <-->|GPIO| Watchdog
 
-    %% RF connections (green)
-    LoRa -->|437 MHz| Antenna
-    Antenna -.->|LoRa downlink| TinyGS
+    %% RF connections (green) - 3 total
+    LoRa <-->|437 MHz| Antenna
+    Antenna -.->|downlink| TinyGS
+    CommandStation -.->|uplink| Antenna
+
+    %% Mechanical connection (purple) - 1 total
+    Magnets -.->|bonded| Structure
 
     %% Link styles (color-coded by type)
-    %% Power connections (orange): 0-3
+    %% Power connections (orange): 0-11
     linkStyle 0 stroke:#f97316,stroke-width:2px
     linkStyle 1 stroke:#f97316,stroke-width:2px
     linkStyle 2 stroke:#f97316,stroke-width:2px
     linkStyle 3 stroke:#f97316,stroke-width:2px
-    %% Data connections (blue): 4-8
-    linkStyle 4 stroke:#3b82f6,stroke-width:2px
-    linkStyle 5 stroke:#3b82f6,stroke-width:2px
-    linkStyle 6 stroke:#3b82f6,stroke-width:2px
-    linkStyle 7 stroke:#3b82f6,stroke-width:2px
-    linkStyle 8 stroke:#3b82f6,stroke-width:2px
-    %% RF connections (green): 9-10
-    linkStyle 9 stroke:#22c55e,stroke-width:2px
-    linkStyle 10 stroke:#22c55e,stroke-width:2px
+    linkStyle 4 stroke:#f97316,stroke-width:2px
+    linkStyle 5 stroke:#f97316,stroke-width:2px
+    linkStyle 6 stroke:#f97316,stroke-width:2px
+    linkStyle 7 stroke:#f97316,stroke-width:2px
+    linkStyle 8 stroke:#f97316,stroke-width:2px
+    linkStyle 9 stroke:#f97316,stroke-width:2px
+    linkStyle 10 stroke:#f97316,stroke-width:2px
+    linkStyle 11 stroke:#f97316,stroke-width:2px
+    %% Data connections (blue): 12-20
+    linkStyle 12 stroke:#3b82f6,stroke-width:2px
+    linkStyle 13 stroke:#3b82f6,stroke-width:2px
+    linkStyle 14 stroke:#3b82f6,stroke-width:2px
+    linkStyle 15 stroke:#3b82f6,stroke-width:2px
+    linkStyle 16 stroke:#3b82f6,stroke-width:2px
+    linkStyle 17 stroke:#3b82f6,stroke-width:2px
+    linkStyle 18 stroke:#3b82f6,stroke-width:2px
+    linkStyle 19 stroke:#3b82f6,stroke-width:2px
+    linkStyle 20 stroke:#3b82f6,stroke-width:2px
+    %% RF connections (green): 21-23
+    linkStyle 21 stroke:#22c55e,stroke-width:2px
+    linkStyle 22 stroke:#22c55e,stroke-width:2px
+    linkStyle 23 stroke:#22c55e,stroke-width:2px
+    %% Mechanical connection (purple): 24
+    linkStyle 24 stroke:#a855f7,stroke-width:2px
 
-    %% Node class definitions - FILLED backgrounds like reference
+    %% Node class definitions
     classDef powerNode fill:#f97316,stroke:#c2410c,stroke-width:2px,color:#fff
     classDef computeNode fill:#60a5fa,stroke:#2563eb,stroke-width:2px,color:#fff
     classDef sensorsNode fill:#f9a8d4,stroke:#ec4899,stroke-width:2px,color:#111
-    classDef thermalNode fill:#f97316,stroke:#c2410c,stroke-width:2px,color:#fff
+    classDef mechanicalNode fill:#c4b5fd,stroke:#7c3aed,stroke-width:2px,color:#111
     classDef commsNode fill:#4ade80,stroke:#16a34a,stroke-width:2px,color:#111
-    classDef groundNode fill:#4ade80,stroke:#16a34a,stroke-width:2px,color:#111
+    classDef groundNode fill:#d1d5db,stroke:#6b7280,stroke-width:2px,color:#111
+    classDef structureNode fill:#e5e7eb,stroke:#9ca3af,stroke-width:2px,color:#111
 
     %% Apply classes to nodes
-    class Battery,VR powerNode
-    class Phone,MCU,Flash computeNode
-    class Thermal thermalNode
-    class Magnets sensorsNode
-    class LoRa,Antenna,TinyGS commsNode
+    class Battery,Protection,VR powerNode
+    class MCU,Cam1,Cam2,Flash,Watchdog computeNode
+    class Magnets,Thermistors,SunSensors sensorsNode
+    class RBF,SepSwitches,AntennaDeploy mechanicalNode
+    class LoRa,Antenna commsNode
+    class TinyGS,CommandStation groundNode
+    class Structure structureNode
 
     %% Click handlers
     click Battery call nodeClick("battery")
+    click Protection call nodeClick("protection")
     click VR call nodeClick("regulators")
-    click Phone call nodeClick("phone")
     click MCU call nodeClick("mcu")
+    click Cam1 call nodeClick("cam1")
+    click Cam2 call nodeClick("cam2")
     click Flash call nodeClick("flash")
-    click Thermal call nodeClick("thermal")
+    click Watchdog call nodeClick("watchdog")
     click Magnets call nodeClick("magnets")
+    click Thermistors call nodeClick("thermistors")
+    click SunSensors call nodeClick("sunsensors")
+    click RBF call nodeClick("rbf")
+    click SepSwitches call nodeClick("sepswitches")
+    click AntennaDeploy call nodeClick("antennadeploy")
     click LoRa call nodeClick("lora")
     click Antenna call nodeClick("antenna")
     click TinyGS call nodeClick("tinygs")
+    click CommandStation call nodeClick("commandstation")
+    click Structure call nodeClick("structure")
       </pre>
     </div>
 

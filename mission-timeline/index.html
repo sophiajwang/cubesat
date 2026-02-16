@@ -2,33 +2,347 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>PhoneSat 3.0</title>
+  <title>PhoneSat 3.0 - Mission Timeline</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Mission timeline for PhoneSat 3.0 CubeSat - launch schedule, orbital parameters, and operational phases." />
+  <meta name="description" content="Development timeline for PhoneSat 3.0 CubeSat - phases from design through launch." />
   <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .timeline {
+      position: relative;
+      margin: 2rem 0;
+    }
+    .phase {
+      position: relative;
+      padding-left: 2rem;
+      padding-bottom: 2rem;
+      border-left: 3px solid #e5e7eb;
+    }
+    .phase:last-child {
+      border-left-color: transparent;
+      padding-bottom: 0;
+    }
+    .phase::before {
+      content: "";
+      position: absolute;
+      left: -8px;
+      top: 0;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #3b82f6;
+      border: 3px solid #fff;
+      box-shadow: 0 0 0 2px #3b82f6;
+    }
+    .phase.completed::before {
+      background: #22c55e;
+      box-shadow: 0 0 0 2px #22c55e;
+    }
+    .phase.current::before {
+      background: #f97316;
+      box-shadow: 0 0 0 2px #f97316;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { box-shadow: 0 0 0 2px #f97316; }
+      50% { box-shadow: 0 0 0 6px rgba(249, 115, 22, 0.3); }
+    }
+    .phase-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0.5rem 1rem;
+      margin-bottom: 0.75rem;
+    }
+    .phase-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: #111;
+      margin: 0;
+    }
+    .phase-date {
+      font-size: 0.9rem;
+      color: #6b7280;
+      font-weight: 500;
+    }
+    .phase-goal {
+      font-style: italic;
+      color: #4b5563;
+      margin-bottom: 1rem;
+    }
+    .phase-content h4 {
+      font-size: 1rem;
+      color: #374151;
+      margin: 1rem 0 0.5rem 0;
+    }
+    .phase-content ul {
+      margin: 0.5rem 0;
+      padding-left: 1.25rem;
+    }
+    .phase-content li {
+      margin: 0.4rem 0;
+      color: #4b5563;
+    }
+    .phase-content a {
+      color: #3b82f6;
+    }
+    .status-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .status-badge.current {
+      background: #fff7ed;
+      color: #c2410c;
+    }
+    .status-badge.upcoming {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .status-badge.completed {
+      background: #f0fdf4;
+      color: #15803d;
+    }
+  </style>
 </head>
 <body>
   <main>
     <p><a href="../index.html">&larr; Back to Home</a></p>
 
     <h1>Mission Timeline</h1>
+    <p>Development schedule from initial design through launch handoff. Target: 8-month development cycle (February &ndash; September 2025).</p>
 
-    <div class="info-box" style="text-align: center; padding: 4rem 2rem;">
-      <h2 style="margin-top: 0; color: #666;">Coming Soon</h2>
-      <p style="margin: 1rem 0 0 0; color: #888;">
-        This section will include launch schedule, orbital parameters, and operational phase definitions.
-      </p>
+    <div class="timeline">
+      <!-- Phase 1 -->
+      <div class="phase current">
+        <div class="phase-header">
+          <h3 class="phase-title">Phase 1: Mission Design &amp; Prototyping</h3>
+          <span class="phase-date">Month 1: February</span>
+          <span class="status-badge current">Current</span>
+        </div>
+        <p class="phase-goal">Finalize the system architecture and procure hardware for the first functional build.</p>
+        <div class="phase-content">
+          <h4>System Architecture Finalization</h4>
+          <ul>
+            <li>Define all primary subsystems: structure (1U COTS), computing (camera module + STM32H7 MCU), batteries (2S4P Samsung 30Q), and telecommunications (LoRa @ 437 MHz)</li>
+          </ul>
+
+          <h4>Power Budgeting</h4>
+          <ul>
+            <li>Perform detailed power calculations for operating modes</li>
+            <li>Imaging Mode: ~3,565 mW estimated</li>
+            <li>Downlink Mode: ~161 mW estimated</li>
+          </ul>
+
+          <h4>Bill of Materials</h4>
+          <ul>
+            <li>Research and finalize BOM by mid-February</li>
+            <li>Critical items: STM32H7 MCU, ArduCAM IMX477 modules, SPI flash, 18650 cells</li>
+          </ul>
+
+          <h4>Regulatory &amp; Licensing</h4>
+          <ul>
+            <li>Apply for Technician Class Amateur Radio license (required for 437 MHz operation)</li>
+            <li>Begin FCC paperwork for frequency allocation</li>
+          </ul>
+
+          <h4>Setup</h4>
+          <ul>
+            <li>Set up designated assembly area with ESD protection</li>
+            <li>Complete initial CAD design for satellite structure</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 2 -->
+      <div class="phase">
+        <div class="phase-header">
+          <h3 class="phase-title">Phase 2: Assembly &amp; Environmental Planning</h3>
+          <span class="phase-date">Month 2: March</span>
+          <span class="status-badge upcoming">Upcoming</span>
+        </div>
+        <p class="phase-goal">Move from design to physical integration and secure testing facilities.</p>
+        <div class="phase-content">
+          <h4>Procurement</h4>
+          <ul>
+            <li>Ensure all purchased parts arrive by end of February/early March</li>
+          </ul>
+
+          <h4>Assembly</h4>
+          <ul>
+            <li><strong>Hardware:</strong> Communication antennas, base station comms, camera modules, power system</li>
+            <li><strong>Software:</strong> Establish development environment, begin integration testing</li>
+            <li><strong>Deployment:</strong> Antenna release mechanism, camera operation verification, communications establishment</li>
+          </ul>
+
+          <h4>Testing Agreements</h4>
+          <ul>
+            <li>Secure formal agreements for environmental testing (TVAC chambers)</li>
+            <li>Validate satellite performance in extreme temperatures</li>
+          </ul>
+
+          <h4>Ground Segment</h4>
+          <ul>
+            <li>Build TinyGS base station for local testing</li>
+            <li>Reference: <a href="https://www.linkedin.com/pulse/building-tinygs-station-jeffrey-roe/" target="_blank">Building a TinyGS Station</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 3 -->
+      <div class="phase">
+        <div class="phase-header">
+          <h3 class="phase-title">Phase 3: Integration &amp; Initial Testing</h3>
+          <span class="phase-date">Months 3&ndash;4: April &ndash; May</span>
+          <span class="status-badge upcoming">Upcoming</span>
+        </div>
+        <p class="phase-goal">Integrate hardware and test the minimum functional system.</p>
+        <div class="phase-content">
+          <h4>Hardware-in-the-Loop (HITL)</h4>
+          <ul>
+            <li>Test ADC system and flight computer interfaces</li>
+            <li>Verify SPI communication between MCU, cameras, flash, and LoRa radio</li>
+          </ul>
+
+          <h4>Avionics Testing</h4>
+          <ul>
+            <li>High-altitude balloon test to verify cold-temperature survival</li>
+            <li>Use balloon test to verify communications link budget</li>
+          </ul>
+
+          <h4>Subsystem Integration</h4>
+          <ul>
+            <li>Assemble battery pack (2S4P configuration with Samsung 30Q cells)</li>
+            <li>Integrate passive MLI thermal protection</li>
+            <li>Test antenna deployment sequence (nichrome burn wires + nylon restraint)</li>
+          </ul>
+
+          <h4>Watchdog Programming</h4>
+          <ul>
+            <li>Implement and test TPL5010 external watchdog</li>
+            <li>Verify autonomous power-cycle capability if MCU hangs</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 4 -->
+      <div class="phase">
+        <div class="phase-header">
+          <h3 class="phase-title">Phase 4: Final Testing &amp; Paperwork</h3>
+          <span class="phase-date">Months 5&ndash;7: June &ndash; August</span>
+          <span class="status-badge upcoming">Upcoming</span>
+        </div>
+        <p class="phase-goal">Rigorous verification and finalized launch preparations.</p>
+        <div class="phase-content">
+          <h4>Cleanroom Assembly</h4>
+          <ul>
+            <li>Determine if ISO 7 cleanroom is required by launch provider</li>
+            <li>Alternative: makerspace with clean workstation may suffice</li>
+          </ul>
+
+          <h4>Thermal Verification</h4>
+          <ul>
+            <li>Conduct TVAC testing</li>
+            <li>Internal operating range: -10&deg;C to +40&deg;C</li>
+            <li>External survival range: -40&deg;C to +60&deg;C</li>
+          </ul>
+
+          <h4>Software Hardening</h4>
+          <ul>
+            <li>Finalize transmission strategy</li>
+            <li>Implement continuous blind broadcasting with fountain codes</li>
+            <li>Ensure ground reconstruction without uplink dependency</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Phase 5 -->
+      <div class="phase">
+        <div class="phase-header">
+          <h3 class="phase-title">Phase 5: Launch Preparation &amp; Handoff</h3>
+          <span class="phase-date">Month 8: September</span>
+          <span class="status-badge upcoming">Upcoming</span>
+        </div>
+        <p class="phase-goal">Final steps before the satellite reaches orbit.</p>
+        <div class="phase-content">
+          <h4>Final Inspection</h4>
+          <ul>
+            <li>Verify RBF (Remove Before Flight) switch functionality</li>
+            <li>Test separation inhibits (microswitches on battery rail)</li>
+            <li>Full system functional checkout</li>
+          </ul>
+
+          <h4>Launch Broker Coordination</h4>
+          <ul>
+            <li>Finalize logistics with launch provider</li>
+            <li>Options: SpaceX rideshare, ISS deployment, or other opportunities</li>
+          </ul>
+
+          <h4>Handoff</h4>
+          <ul>
+            <li>Deliver satellite to launch provider</li>
+            <li>Integration into deployer system (e.g., P-POD or equivalent)</li>
+          </ul>
+        </div>
+      </div>
     </div>
 
-    <h2>Planned Content</h2>
-    <ul>
-      <li>Launch vehicle and deployment timeline</li>
-      <li>Orbital parameters (altitude, inclination, period)</li>
-      <li>TLE prediction and tracking</li>
-      <li>Operational phases (commissioning, nominal ops, EOL)</li>
-      <li>Ground station pass schedule</li>
-      <li>Mission success criteria</li>
-    </ul>
+    <h2>Key Milestones</h2>
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th>Milestone</th>
+            <th>Target Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>System architecture finalized</td>
+            <td>Mid-February</td>
+            <td><span class="status-badge current">In Progress</span></td>
+          </tr>
+          <tr>
+            <td>BOM complete &amp; parts ordered</td>
+            <td>End of February</td>
+            <td><span class="status-badge current">In Progress</span></td>
+          </tr>
+          <tr>
+            <td>Amateur radio license obtained</td>
+            <td>February</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+          <tr>
+            <td>First power-on test</td>
+            <td>March</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+          <tr>
+            <td>TinyGS base station operational</td>
+            <td>March</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+          <tr>
+            <td>High-altitude balloon test</td>
+            <td>April&ndash;May</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+          <tr>
+            <td>TVAC testing complete</td>
+            <td>July</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+          <tr>
+            <td>Launch provider handoff</td>
+            <td>September</td>
+            <td><span class="status-badge upcoming">Pending</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   </main>
 
   <footer>

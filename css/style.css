@@ -150,6 +150,21 @@ pre code {
   transform: none;
 }
 
+.landing-card.disabled {
+  border-style: dashed;
+  border-color: #ddd;
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.landing-card.disabled .card-title::after {
+  content: " (Coming Soon)";
+  font-size: 0.7rem;
+  font-weight: normal;
+  color: #999;
+}
+
 .landing-card .card-title {
   font-weight: 600;
   font-size: 1.1rem;
@@ -567,6 +582,7 @@ footer {
 .legend-line.power { background: #f97316; }
 .legend-line.data { background: #3b82f6; }
 .legend-line.rf { background: #22c55e; }
+.legend-line.mechanical { background: #a855f7; }
 
 .legend-box {
   width: 16px;

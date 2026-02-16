@@ -2,78 +2,616 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>PhoneSat 3.0</title>
+  <title>PhoneSat 3.0 - Bill of Materials</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="description" content="Component specifications and bill of materials for PhoneSat 3.0 CubeSat." />
+  <meta name="description" content="Complete bill of materials for PhoneSat 3.0 CubeSat with part specifications, quantities, and costs." />
   <link rel="stylesheet" href="../css/style.css" />
+  <style>
+    .bom-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.85rem;
+      margin-bottom: 2rem;
+    }
+    .bom-table th,
+    .bom-table td {
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    .bom-table th {
+      background: #f9fafb;
+      font-weight: 600;
+      position: sticky;
+      top: 0;
+    }
+    .bom-table tr:hover {
+      background: #f9fafb;
+    }
+    .bom-table .subsystem-header {
+      background: #f3f4f6;
+      font-weight: 700;
+      color: #374151;
+    }
+    .bom-table .subsystem-header.power { background: #fff7ed; color: #c2410c; }
+    .bom-table .subsystem-header.compute { background: #eff6ff; color: #1d4ed8; }
+    .bom-table .subsystem-header.comms { background: #f0fdf4; color: #15803d; }
+    .bom-table .subsystem-header.sensors { background: #fdf2f8; color: #be185d; }
+    .bom-table .subsystem-header.mechanical { background: #f5f3ff; color: #5b21b6; }
+    .bom-table .num { text-align: right; }
+    .bom-table .notes { font-size: 0.8rem; color: #6b7280; max-width: 200px; }
+    .bom-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+    .bom-summary-card {
+      background: #f9fafb;
+      padding: 1rem;
+      border-radius: 8px;
+      text-align: center;
+    }
+    .bom-summary-card .value {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: #111;
+    }
+    .bom-summary-card .label {
+      font-size: 0.85rem;
+      color: #6b7280;
+    }
+    .table-scroll {
+      overflow-x: auto;
+    }
+  </style>
 </head>
 <body>
   <main>
     <p><a href="../index.html">&larr; Back to Home</a></p>
 
-    <h1>Component Specs / BOM</h1>
+    <h1>Bill of Materials</h1>
+    <p>Complete parts list for PhoneSat 3.0. All prices are approximate retail (single-unit) costs. Bulk ordering will reduce total cost.</p>
 
-    <div class="info-box" style="text-align: center; padding: 4rem 2rem;">
-      <h2 style="margin-top: 0; color: #666;">Coming Soon</h2>
-      <p style="margin: 1rem 0 0 0; color: #888;">
-        This section will include a complete bill of materials with datasheets and procurement links.
-      </p>
+    <div class="bom-summary">
+      <div class="bom-summary-card">
+        <div class="value">36</div>
+        <div class="label">Line Items</div>
+      </div>
+      <div class="bom-summary-card">
+        <div class="value">$596</div>
+        <div class="label">Est. Total Cost</div>
+      </div>
+      <div class="bom-summary-card">
+        <div class="value">~710g</div>
+        <div class="label">Est. Total Mass</div>
+      </div>
+      <div class="bom-summary-card">
+        <div class="value">6</div>
+        <div class="label">Subsystems</div>
+      </div>
     </div>
 
-    <h2>Planned Content</h2>
-    <ul>
-      <li>Complete bill of materials with part numbers</li>
-      <li>Datasheet links for all components</li>
-      <li>Procurement sources and lead times</li>
-      <li>Mass budget breakdown</li>
-      <li>Radiation tolerance notes</li>
-      <li>Alternative/backup parts</li>
-    </ul>
-
-    <h2>Key Components Preview</h2>
-    <div class="table-container">
-      <table>
+    <div class="table-scroll">
+      <table class="bom-table">
         <thead>
           <tr>
+            <th>#</th>
             <th>Component</th>
-            <th>Part Number</th>
-            <th>Qty</th>
-            <th>Notes</th>
+            <th>Part / Specification</th>
+            <th>Interface</th>
+            <th class="num">Qty</th>
+            <th class="num">Unit ($)</th>
+            <th class="num">Total ($)</th>
+            <th class="num">Mass (g)</th>
+            <th class="notes">Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- POWER -->
+          <tr class="subsystem-header power">
+            <td colspan="9">POWER</td>
+          </tr>
+          <tr>
+            <td>1</td>
+            <td>Battery Cells</td>
+            <td>Samsung INR18650-30Q, 3000mAh, 15A</td>
+            <td>—</td>
+            <td class="num">8</td>
+            <td class="num">4.50</td>
+            <td class="num">36.00</td>
+            <td class="num">384</td>
+            <td class="notes">2S4P config, matched set from same batch</td>
+          </tr>
+          <tr>
+            <td>2</td>
+            <td>Cell Protection IC</td>
+            <td>TI BQ29700DSET (2S protection)</td>
+            <td>Analog sense lines</td>
+            <td class="num">1</td>
+            <td class="num">1.20</td>
+            <td class="num">1.20</td>
+            <td class="num">0.5</td>
+            <td class="notes">UV lockout 2.5V/cell, OC + SC protection</td>
+          </tr>
+          <tr>
+            <td>3</td>
+            <td>Protection MOSFETs</td>
+            <td>Dual N-ch back-to-back (e.g., CSD16556Q5B)</td>
+            <td>Gate driven by BQ29700</td>
+            <td class="num">1</td>
+            <td class="num">1.50</td>
+            <td class="num">1.50</td>
+            <td class="num">0.5</td>
+            <td class="notes">Series disconnect on battery bus</td>
+          </tr>
+          <tr>
+            <td>4</td>
+            <td>Buck Regulator (3.3V)</td>
+            <td>TPS62A02 or equiv, >90% efficiency</td>
+            <td>7.2V in &rarr; 3.3V out</td>
+            <td class="num">1</td>
+            <td class="num">2.50</td>
+            <td class="num">2.50</td>
+            <td class="num">1</td>
+            <td class="notes">Primary rail: MCU, LoRa, flash, sensors</td>
+          </tr>
+          <tr>
+            <td>5</td>
+            <td>Buck Regulator (5V)</td>
+            <td>TPS62A01 or equiv, >90% efficiency</td>
+            <td>7.2V in &rarr; 5V out</td>
+            <td class="num">1</td>
+            <td class="num">2.50</td>
+            <td class="num">2.50</td>
+            <td class="num">1</td>
+            <td class="notes">Camera rail: 2&times; ArduCAM IMX477 modules</td>
+          </tr>
+          <tr>
+            <td>6</td>
+            <td>Cold Cutoff Comparator</td>
+            <td>TLV3691 (nanopower, 75nA)</td>
+            <td>Thermistor input &rarr; MOSFET gate</td>
+            <td class="num">1</td>
+            <td class="num">1.00</td>
+            <td class="num">1.00</td>
+            <td class="num">0.1</td>
+            <td class="notes">HW backup: disconnects load bus at -20&deg;C</td>
+          </tr>
+          <tr>
+            <td>7</td>
+            <td>Cold Cutoff MOSFET</td>
+            <td>N-ch, low Rds(on), logic-level gate</td>
+            <td>Series on main bus (after BQ29700)</td>
+            <td class="num">1</td>
+            <td class="num">0.80</td>
+            <td class="num">0.80</td>
+            <td class="num">0.2</td>
+            <td class="notes">Driven by comparator output</td>
+          </tr>
+          <tr>
+            <td>8</td>
+            <td>MLI Blanket</td>
+            <td>Multi-layer insulation, custom cut to fit</td>
+            <td>Mechanical (wraps battery pack)</td>
+            <td class="num">1</td>
+            <td class="num">25.00</td>
+            <td class="num">25.00</td>
+            <td class="num">10</td>
+            <td class="notes">Passive thermal protection for cells in eclipse</td>
+          </tr>
+
+          <!-- COMPUTE / OBC -->
+          <tr class="subsystem-header compute">
+            <td colspan="9">COMPUTE / OBC</td>
+          </tr>
+          <tr>
+            <td>9</td>
+            <td>Main MCU</td>
+            <td>STM32H743VIT6 or STM32H750VBT6</td>
+            <td>SPI&times;6, ADC&times;3, GPIO, IWDG</td>
+            <td class="num">1</td>
+            <td class="num">12.00</td>
+            <td class="num">12.00</td>
+            <td class="num">2</td>
+            <td class="notes">Cortex-M7 480MHz, HW JPEG, 1MB RAM</td>
+          </tr>
+          <tr>
+            <td>10</td>
+            <td>Camera Module #1</td>
+            <td>ArduCAM IMX477 SPI (12.3 MP)</td>
+            <td>SPI (CS1 on SPI1), 5V power</td>
+            <td class="num">1</td>
+            <td class="num">50.00</td>
+            <td class="num">50.00</td>
+            <td class="num">10</td>
+            <td class="notes">Sony IMX477, onboard MIPI&rarr;SPI bridge</td>
+          </tr>
+          <tr>
+            <td>11</td>
+            <td>Camera Module #2</td>
+            <td>ArduCAM IMX477 SPI (12.3 MP)</td>
+            <td>SPI (CS2 on SPI1), 5V power</td>
+            <td class="num">1</td>
+            <td class="num">50.00</td>
+            <td class="num">50.00</td>
+            <td class="num">10</td>
+            <td class="notes">Sony IMX477, onboard MIPI&rarr;SPI bridge</td>
+          </tr>
+          <tr>
+            <td>12</td>
+            <td>CS-Mount Lens #1</td>
+            <td>Machine-vision, ~2.3-3.5mm, f/1.4, all-glass</td>
+            <td>CS-mount thread into ArduCAM</td>
+            <td class="num">1</td>
+            <td class="num">45.00</td>
+            <td class="num">45.00</td>
+            <td class="num">5</td>
+            <td class="notes">Computar / Kowa / Edmund Optics</td>
+          </tr>
+          <tr>
+            <td>13</td>
+            <td>CS-Mount Lens #2</td>
+            <td>Machine-vision, ~2.3-3.5mm, f/1.4, all-glass</td>
+            <td>CS-mount thread into ArduCAM</td>
+            <td class="num">1</td>
+            <td class="num">45.00</td>
+            <td class="num">45.00</td>
+            <td class="num">5</td>
+            <td class="notes">Computar / Kowa / Edmund Optics</td>
+          </tr>
+          <tr>
+            <td>14</td>
+            <td>SPI Flash</td>
+            <td>Winbond W25Q128JVSIQ (128 Mb / 16 MB)</td>
+            <td>SPI (SPI2), 3.3V</td>
+            <td class="num">1</td>
+            <td class="num">2.00</td>
+            <td class="num">2.00</td>
+            <td class="num">0.5</td>
+            <td class="notes">Image buffer, -40&deg;C to +85&deg;C rated</td>
+          </tr>
+          <tr>
+            <td>15</td>
+            <td>External Watchdog</td>
+            <td>TI TPL5010DDCT</td>
+            <td>GPIO heartbeat from MCU</td>
+            <td class="num">1</td>
+            <td class="num">1.50</td>
+            <td class="num">1.50</td>
+            <td class="num">0.1</td>
+            <td class="notes">Optional but recommended; power-cycles MCU on hang</td>
+          </tr>
+          <tr>
+            <td>16</td>
+            <td>Crystal Oscillator</td>
+            <td>8 MHz HC49 or SMD (for STM32 HSE)</td>
+            <td>OSC_IN/OSC_OUT pins on STM32</td>
+            <td class="num">1</td>
+            <td class="num">0.50</td>
+            <td class="num">0.50</td>
+            <td class="num">0.2</td>
+            <td class="notes">Required &mdash; STM32H7 needs external crystal for reliable SPI/timing</td>
+          </tr>
+          <tr>
+            <td>17</td>
+            <td>Decoupling Capacitors</td>
+            <td>100nF MLCC + 10&micro;F bulk, various</td>
+            <td>Each VDD pin on STM32H7</td>
+            <td class="num">20</td>
+            <td class="num">0.05</td>
+            <td class="num">1.00</td>
+            <td class="num">1</td>
+            <td class="notes">Required &mdash; standard MCU power filtering, ~8-10 VDD pins</td>
+          </tr>
+          <tr>
+            <td>18</td>
+            <td>Loctite Thread Lock</td>
+            <td>Loctite 222 (low-strength, purple)</td>
+            <td>Applied to CS-mount lens threads</td>
+            <td class="num">1</td>
+            <td class="num">5.00</td>
+            <td class="num">5.00</td>
+            <td class="num">0</td>
+            <td class="notes">Locks lens focus at infinity; applied during final integration</td>
+          </tr>
+
+          <!-- COMMS -->
+          <tr class="subsystem-header comms">
+            <td colspan="9">COMMS</td>
+          </tr>
+          <tr>
+            <td>19</td>
+            <td>LoRa Transceiver</td>
+            <td>HopeRF RFM96W (SX1276, 437 MHz)</td>
+            <td>SPI (SPI3), 3.3V</td>
+            <td class="num">1</td>
+            <td class="num">8.00</td>
+            <td class="num">8.00</td>
+            <td class="num">2</td>
+            <td class="notes">(+)20 dBm TX, LoRa SF9/SF10, 125kHz BW</td>
+          </tr>
+          <tr>
+            <td>20</td>
+            <td>Antenna Elements</td>
+            <td>Spring steel measuring tape, 2&times; 17 cm</td>
+            <td>50&Omega; PCB trace from SX1276 RF pad</td>
+            <td class="num">2</td>
+            <td class="num">2.00</td>
+            <td class="num">4.00</td>
+            <td class="num">5</td>
+            <td class="notes">Half-wave dipole; feed point at PCB edge</td>
+          </tr>
+          <tr>
+            <td>21</td>
+            <td>Antenna Restraint</td>
+            <td>Nylon monofilament (~0.5mm)</td>
+            <td>Mechanical (holds elements to body)</td>
+            <td class="num">1</td>
+            <td class="num">1.00</td>
+            <td class="num">1.00</td>
+            <td class="num">0.5</td>
+            <td class="notes">Melted by nichrome to release</td>
+          </tr>
+          <tr>
+            <td>22</td>
+            <td>Nichrome Wire</td>
+            <td>Nichrome 80, ~30 AWG, ~5 cm length</td>
+            <td>7.2V raw battery via deploy MOSFET</td>
+            <td class="num">1</td>
+            <td class="num">2.00</td>
+            <td class="num">2.00</td>
+            <td class="num">0.5</td>
+            <td class="notes">Burn-wire: heats to melt nylon restraint</td>
+          </tr>
+          <tr>
+            <td>23</td>
+            <td>Deploy MOSFET</td>
+            <td>N-ch logic-level gate (e.g., IRLML6344)</td>
+            <td>Gate: GPIO from MCU; Drain: nichrome</td>
+            <td class="num">1</td>
+            <td class="num">0.80</td>
+            <td class="num">0.80</td>
+            <td class="num">0.2</td>
+            <td class="notes">Fires after 30-min CDS timer post-separation</td>
+          </tr>
+
+          <!-- SENSORS / ADCS -->
+          <tr class="subsystem-header sensors">
+            <td colspan="9">SENSORS / ADCS</td>
+          </tr>
+          <tr>
+            <td>24</td>
+            <td>Permanent Magnet</td>
+            <td>NdFeB N52, ~6&times;6&times;30 mm bar</td>
+            <td>Mechanical (bonded/clamped to Z-axis)</td>
+            <td class="num">1</td>
+            <td class="num">3.00</td>
+            <td class="num">3.00</td>
+            <td class="num">10</td>
+            <td class="notes">~0.3 A&middot;m&sup2; dipole moment</td>
+          </tr>
+          <tr>
+            <td>25</td>
+            <td>Hysteresis Rods</td>
+            <td>HyMu-80, ~1-2mm dia &times; 50-70mm</td>
+            <td>Mechanical (press-fit on X/Y axes)</td>
+            <td class="num">3</td>
+            <td class="num">5.00</td>
+            <td class="num">15.00</td>
+            <td class="num">9.9</td>
+            <td class="notes">Damp oscillations over hours-days</td>
+          </tr>
+          <tr>
+            <td>26</td>
+            <td>Thermistors</td>
+            <td>Murata NCP18XH103F03RB, 10k&Omega; NTC</td>
+            <td>ADC analog input (voltage divider)</td>
+            <td class="num">3</td>
+            <td class="num">0.50</td>
+            <td class="num">1.50</td>
+            <td class="num">0.9</td>
+            <td class="notes">On battery pack, MCU, and structure</td>
+          </tr>
+          <tr>
+            <td>27</td>
+            <td>Thermistor Pull-up Resistors</td>
+            <td>10k&Omega; 0402 (voltage divider pair)</td>
+            <td>Paired with each thermistor</td>
+            <td class="num">3</td>
+            <td class="num">0.02</td>
+            <td class="num">0.06</td>
+            <td class="num">0.2</td>
+            <td class="notes">Forms voltage divider for ADC reading</td>
+          </tr>
+          <tr>
+            <td>28</td>
+            <td>Sun Sensor Photodiodes</td>
+            <td>Standard Si photodiode (e.g., BPW34)</td>
+            <td>ADC analog input</td>
+            <td class="num">6</td>
+            <td class="num">1.00</td>
+            <td class="num">6.00</td>
+            <td class="num">3</td>
+            <td class="notes">1 per face; coarse sun vector for imaging decisions</td>
+          </tr>
+          <tr>
+            <td>29</td>
+            <td>Sun Sensor Load Resistors</td>
+            <td>Transimpedance resistor, value TBD</td>
+            <td>Paired with each photodiode</td>
+            <td class="num">6</td>
+            <td class="num">0.02</td>
+            <td class="num">0.12</td>
+            <td class="num">0.3</td>
+            <td class="notes">Converts photocurrent to voltage for ADC</td>
+          </tr>
+
+          <!-- MECHANICAL / SEPARATION -->
+          <tr class="subsystem-header mechanical">
+            <td colspan="9">MECHANICAL / SEPARATION</td>
+          </tr>
+          <tr>
+            <td>30</td>
+            <td>1U Structure / Frame</td>
+            <td>Al 6061-T6, CDS compliant rails</td>
+            <td>Mechanical (all components mount to)</td>
+            <td class="num">1</td>
+            <td class="num">150.00</td>
+            <td class="num">150.00</td>
+            <td class="num">200</td>
+            <td class="notes">Commercial (Pumpkin/ISIS) or custom machined</td>
+          </tr>
+          <tr>
+            <td>31</td>
+            <td>RBF Inhibit</td>
+            <td>2-pin header on PCB + flagged jumper pin</td>
+            <td>Series on battery power bus</td>
+            <td class="num">1</td>
+            <td class="num">0.50</td>
+            <td class="num">0.50</td>
+            <td class="num">1</td>
+            <td class="notes">1st inhibit; pin pulled pre-launch; accessible through rail</td>
+          </tr>
+          <tr>
+            <td>32</td>
+            <td>Separation Switches</td>
+            <td>Honeywell 1SM1-T or Omron D2F-01</td>
+            <td>Series on power bus + GPIO input to MCU</td>
+            <td class="num">2</td>
+            <td class="num">4.00</td>
+            <td class="num">8.00</td>
+            <td class="num">3</td>
+            <td class="notes">2nd inhibit; held by deployer, release on ejection</td>
+          </tr>
+          <tr>
+            <td>33</td>
+            <td>Fasteners</td>
+            <td>M3 screws, standoffs, spacers, nuts (lot)</td>
+            <td>—</td>
+            <td class="num">1</td>
+            <td class="num">10.00</td>
+            <td class="num">10.00</td>
+            <td class="num">15</td>
+            <td class="notes">Stainless steel; includes PCB standoffs</td>
+          </tr>
+          <tr>
+            <td>34</td>
+            <td>Wiring / Connectors</td>
+            <td>JST-SH, Molex Picoblade, hookup wire (lot)</td>
+            <td>—</td>
+            <td class="num">1</td>
+            <td class="num">15.00</td>
+            <td class="num">15.00</td>
+            <td class="num">15</td>
+            <td class="notes">Camera ribbons, battery leads, sensor wires</td>
+          </tr>
+          <tr>
+            <td>35</td>
+            <td>PCB Fabrication + Assembly</td>
+            <td>4-layer, ENIG finish, 90&times;90mm, JLCPCB/PCBWay</td>
+            <td>—</td>
+            <td class="num">1</td>
+            <td class="num">80.00</td>
+            <td class="num">80.00</td>
+            <td class="num">30</td>
+            <td class="notes">Includes SMT assembly; 50&Omega; RF trace for antenna</td>
+          </tr>
+          <tr>
+            <td>36</td>
+            <td>Camera Window Tape</td>
+            <td>Kapton polyimide protective tape</td>
+            <td>Covers camera apertures until integration</td>
+            <td class="num">1</td>
+            <td class="num">2.00</td>
+            <td class="num">2.00</td>
+            <td class="num">0.5</td>
+            <td class="notes">Removed during final closeout</td>
+          </tr>
+
+          <!-- TOTALS -->
+          <tr style="background: #f3f4f6; font-weight: 700;">
+            <td colspan="6" style="text-align: right;">TOTALS</td>
+            <td class="num">$595.56</td>
+            <td class="num">~710g</td>
+            <td></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Subsystem Cost Breakdown</h2>
+    <div class="table-scroll">
+      <table class="bom-table" style="max-width: 500px;">
+        <thead>
+          <tr>
+            <th>Subsystem</th>
+            <th class="num">Cost ($)</th>
+            <th class="num">Mass (g)</th>
+            <th class="num">Items</th>
           </tr>
         </thead>
         <tbody>
           <tr>
-            <td>Battery Cell</td>
-            <td>LG MJ1 18650</td>
-            <td>6</td>
-            <td>3500 mAh, tested to -20C</td>
+            <td>Power</td>
+            <td class="num">70.50</td>
+            <td class="num">397</td>
+            <td class="num">8</td>
           </tr>
           <tr>
-            <td>OBC / Phone</td>
-            <td>Google Pixel 4a</td>
-            <td>1</td>
-            <td>12.2 MP camera, USB-C</td>
+            <td>Compute / OBC</td>
+            <td class="num">212.00</td>
+            <td class="num">34</td>
+            <td class="num">10</td>
           </tr>
           <tr>
-            <td>Bridge MCU</td>
-            <td>ATmega328P</td>
-            <td>1</td>
-            <td>8 MHz, 3.3V</td>
+            <td>Comms</td>
+            <td class="num">15.80</td>
+            <td class="num">8</td>
+            <td class="num">5</td>
           </tr>
           <tr>
-            <td>SPI Flash</td>
-            <td>W25Q32 (Industrial)</td>
-            <td>1</td>
-            <td>4 MB, -40C to +85C</td>
+            <td>Sensors / ADCS</td>
+            <td class="num">25.68</td>
+            <td class="num">24</td>
+            <td class="num">6</td>
           </tr>
           <tr>
-            <td>LoRa Radio</td>
-            <td>SX1276/SX1278</td>
-            <td>1</td>
-            <td>437 MHz, +20 dBm</td>
+            <td>Mechanical / Separation</td>
+            <td class="num">265.50</td>
+            <td class="num">265</td>
+            <td class="num">7</td>
+          </tr>
+          <tr style="font-weight: 700; background: #f3f4f6;">
+            <td>Total</td>
+            <td class="num">$595.56</td>
+            <td class="num">~710g</td>
+            <td class="num">36</td>
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <h2>Notes</h2>
+    <div class="info-box">
+      <div class="info-box-title">Mass Budget</div>
+      <p>The 1U CubeSat mass limit is typically 1.33 kg. Current estimate of ~710g leaves significant margin for:</p>
+      <ul style="margin: 0.5rem 0;">
+        <li>Potting/conformal coating</li>
+        <li>Additional structural reinforcement</li>
+        <li>Cable routing slack</li>
+        <li>Margin for measurement uncertainty</li>
+      </ul>
+    </div>
+
+    <div class="info-box" style="margin-top: 1rem;">
+      <div class="info-box-title">Procurement Notes</div>
+      <ul style="margin: 0;">
+        <li><strong>Battery cells:</strong> Order matched set from same production batch; test before integration</li>
+        <li><strong>Structure:</strong> Commercial 1U frames (Pumpkin, ISIS, EnduroSat) ensure CDS compliance; custom machining requires verification</li>
+        <li><strong>ArduCAM modules:</strong> Industrial temp rated versions available on request</li>
+        <li><strong>Hysteresis rods:</strong> Specialty supplier (e.g., Carpenter Technology for HyMu-80)</li>
+      </ul>
     </div>
   </main>
 
